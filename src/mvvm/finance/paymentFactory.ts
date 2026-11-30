@@ -54,7 +54,11 @@ const calculateVersioned = (
     methods: paymentMethods
       .map(([field, label]) => ({
         label,
-        amount: money(toNumber(payment[field])),
+        amount: money(
+          toNumber(
+            field === "tdd" ? payment.tdd ?? payment.mdd : payment[field],
+          ),
+        ),
       }))
       .filter(({ amount }) => amount > 0),
   };

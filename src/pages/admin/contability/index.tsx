@@ -1,3 +1,4 @@
+import { PeriodPayments } from "@/ui/financial/components/PeriodPayments";
 import { PeriodExpenses } from "@/ui/financial/components/PeriodExpenses";
 import { ContabilityTour, ContabilityTourHelp } from "@/tour/admin/contability";
 import { useContability } from "@/ui/financial/hooks/useContability";
@@ -94,6 +95,7 @@ const ContabilityPage = () => {
               </form>
               {loading && <p role='status'>Consultando periodo…</p>}
               {error && <Alert severity='error'>{error}</Alert>}
+              <PeriodPayments list={listSelected} />
               <div data-contability-tour='statistics'>
                 <PanelStatisticsFinancial list={listSelected} />
               </div>

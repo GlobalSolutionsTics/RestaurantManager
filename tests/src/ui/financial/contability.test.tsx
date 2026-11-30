@@ -1,3 +1,5 @@
+import { PeriodPayments } from "@/ui/financial/components/PeriodPayments";
+import { TableSalesForDishes } from "@/ui/financial/components/tableSalesForDishes";
 import { PeriodExpenses } from "@/ui/financial/components/PeriodExpenses";
 import {
   act,
@@ -156,4 +158,67 @@ it("[OK] deducts variable expenses only and shows both kinds in the period detai
   expect(
     screen.getByRole("row", { name: /Gas Variable \$40.25/ }),
   ).toBeTruthy();
+});
+
+it("[ERROR] separates sales with a reused id and different sale prices", () => {
+  const dishesDescription = [
+    { id: "shared", name: "Té", number: 5, price: 15 },
+    { id: "shared", name: "Especial", number: 1, price: 1010 },
+  ];
+  render(
+    <TableSalesForDishes
+      list={[{ date: "2026/11/23", data: [{ ...order, dishesDescription }] }]}
+    />,
+  );
+  expect(screen.queryByText("$1,085.00")).toBeNull();
+  expect(screen.getByText("$75.00")).toBeTruthy();
+});
+
+it("[OK] totals split payments, net cash and legacy debit across the period", () => {
+  const payment = order.payment!;
+  render(
+    <PeriodPayments
+      list={[
+        {
+          date: "2026/11/23",
+          data: [
+            {
+              ...order,
+              payment: {
+                ...payment,
+                change: 10,
+                methods: [
+                  { label: "Efectivo", amount: 50 },
+                  { label: "Tarjeta de crédito", amount: 75 },
+                  { label: "Vales", amount: 5 },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          date: "2026/11/24",
+          data: [
+            {
+              ...order,
+              payment: {
+                ...payment,
+                total: 20,
+                methods: [{ label: "TARJETA DE DEBITO" }],
+              },
+            },
+            { ...order, payment: null },
+          ],
+        },
+      ]}
+    />,
+  );
+  for (const [label, value] of [
+    ["Efectivo", "$40.00"],
+    ["Tarjeta de crédito", "$75.00"],
+    ["Vales", "$5.00"],
+    ["Tarjeta de débito", "$20.00"],
+  ]) {
+    expect(screen.getByText(label).nextElementSibling?.textContent).toBe(value);
+  }
 });

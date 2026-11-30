@@ -11,7 +11,7 @@ export const listConfigurationService = async (token: string) => {
     };
     const petition = await fetch(URL_API_CONFIG, headers);
     const response: any = await petition.json();
-    if (!response.error) {
+    if (petition.ok && !response.error) {
       return response.data;
     }
     return false;
@@ -36,7 +36,7 @@ export const updateConfigurationService = async (
     };
     const petition = await fetch(URL_API_CONFIG, headers);
     const response = await petition.json();
-    if (response.error) {
+    if (!petition.ok || response.error) {
       return false;
     } else {
       return true;
