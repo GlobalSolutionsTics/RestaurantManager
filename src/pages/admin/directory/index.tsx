@@ -3,7 +3,7 @@ import withReactContent from "sweetalert2-react-content";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import ProtectPage from "../../admin/components/protectPage";
-import MenuCasher from "../components/menu";
+import MenuCasher from "@/components/admin/menu";
 import Head from "next/head";
 import Swal from "sweetalert2";
 import Image from "next/image";

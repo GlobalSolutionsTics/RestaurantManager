@@ -11,7 +11,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
 
 export default function OrdersPage() {

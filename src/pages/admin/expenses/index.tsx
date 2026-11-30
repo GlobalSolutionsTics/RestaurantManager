@@ -18,7 +18,7 @@ import {
 } from "@mui/material";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
 
 export default function ExpensesPage() {

@@ -9,7 +9,7 @@ import { RequestQuote } from "@mui/icons-material";
 import Head from "next/head";
 import { PageHeader } from "@/components/PageHeader";
 import ProtectPage from "../components/protectPage";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import TableDishes from "@/ui/financial/components/tableDishes";
 import { TableSalesForDays } from "@/ui/financial/components/tableSalesForDay";
 import PanelStatisticsFinancial from "@/ui/financial/components/panelStatistics";

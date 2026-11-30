@@ -1,7 +1,7 @@
 import { useRouter } from "next/router";
 import ProtectPage from "./components/protectPage";
 import Head from "next/head";
-import MenuAdmin from "./components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import {
   EditOutlined,
   MiscellaneousServicesOutlined,

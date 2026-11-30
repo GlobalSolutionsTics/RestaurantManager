@@ -29,7 +29,7 @@ import { Formik } from "formik";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useState } from "react";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
 
 const roles: Record<string, string> = {

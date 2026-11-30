@@ -1,7 +1,7 @@
 import withReactContent from "sweetalert2-react-content";
 import Swal from "sweetalert2";
 import { useRouter } from "next/router";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
 import { ADMIN } from "@/utils/users";
 import {

@@ -15,7 +15,7 @@ import { RecipeEditor } from "@/ui/recipe-book/RecipeEditor";
 import { recipeCard, stepStyles } from "@/ui/recipe-book/constants";
 import { useRecipeBook } from "@/ui/recipe-book/hooks/useRecipeBook";
 import { ADMIN } from "@/utils/users";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
 
 export default function RecipeBookPage() {

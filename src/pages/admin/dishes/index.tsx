@@ -18,7 +18,7 @@ import {
   MenuItem,
   TextField,
 } from "@mui/material";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import ProtectPage from "../components/protectPage";

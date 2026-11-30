@@ -26,7 +26,7 @@ import { useRouter } from "next/router";
 import { useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
-import MenuAdmin from "../../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../../components/protectPage";
 
 function OrderTicket({ id, enabled }: { id: string; enabled: boolean }) {
