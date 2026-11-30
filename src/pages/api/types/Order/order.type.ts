@@ -6,6 +6,7 @@ import type { Payment } from "@/components/admin/paymentForm/types";
 export type StoredPayment = {
   [Field in keyof Payment]: Payment[Field] | string;
 } & {
+  mdd?: number | string;
   version?: number;
   isIncomplete?: boolean;
 };

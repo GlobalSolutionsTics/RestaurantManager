@@ -12,8 +12,9 @@ export const TableSalesForDishes = ({ list }: Props) => {
       if (!order.payment) continue;
       for (const dish of order.dishesDescription) {
         if (dish.number === 0) continue;
-        const row = rows.get(dish.id) ?? {
-          uuid: dish.id,
+        const key = JSON.stringify([dish.id, dish.name, dish.price]);
+        const row = rows.get(key) ?? {
+          uuid: key,
           name: dish.name,
           price: dish.price,
           units: 0,
@@ -21,7 +22,7 @@ export const TableSalesForDishes = ({ list }: Props) => {
         };
         row.units += dish.number;
         row.total += dish.price * dish.number;
-        rows.set(dish.id, row);
+        rows.set(key, row);
       }
     }
   }

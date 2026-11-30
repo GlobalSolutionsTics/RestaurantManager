@@ -5,3 +5,83 @@
 @import "./default/typography/typography.css";
 @import "./default/custom.css";
 @import "./default/buttons.css";
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #0f172a;
+}
+
+html[data-theme="dark"] body {
+  background-color: #0f172a !important;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: #0f172a !important;
+}
+
+html[data-theme="dark"] .bg-enabled,
+html[data-theme="dark"] .bg-enabled-dark,
+html[data-theme="dark"] .bg-enabled-light {
+  background-color: #263449 !important;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600,
+html[data-theme="dark"] .text-slate-500 {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .text-blue-dark,
+html[data-theme="dark"] [class~="!text-blue-dark"] {
+  color: #93c5fd !important;
+}
+
+html[data-theme="dark"] .text-steel-70,
+html[data-theme="dark"] [class~="!text-steel-70"],
+html[data-theme="dark"] .text-dark {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300 {
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] [class~="hover:bg-slate-100"]:hover {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .MuiPaper-root,
+html[data-theme="dark"] .MuiOutlinedInput-root {
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .MuiInputLabel-root,
+html[data-theme="dark"] .MuiInputBase-input,
+html[data-theme="dark"] .MuiSelect-icon {
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .MuiOutlinedInput-notchedOutline {
+  border-color: #64748b;
+}
+
+@media print {
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .bg-white {
+    background-color: #fff !important;
+    color: #000 !important;
+  }
+}
