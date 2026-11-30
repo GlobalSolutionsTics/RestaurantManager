@@ -1,3 +1,6 @@
+import jwt from "jsonwebtoken";
+import { getDocs } from "firebase/firestore";
+import { SEED_OF_JWT } from "@/pages/api/auth/controller/users";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { signInAnonymously } from "firebase/auth";
 import { get } from "firebase/database";
@@ -5,7 +8,13 @@ import handler from "@/pages/api/finance";
 import { StatusEnum } from "@/enums/states.enum";
 import type { StoredFinancialOrders } from "@/mvvm/finance/domain";
 
-jest.mock("@firebase/config", () => ({ realtimeDB: {} }));
+jest.mock("@firebase/config", () => ({ realtimeDB: {}, firestore: {} }));
+jest.mock("firebase/firestore", () => ({
+  collection: jest.fn(),
+  query: jest.fn(),
+  where: jest.fn(),
+  getDocs: jest.fn(),
+}));
 jest.mock("firebase/auth", () => ({
   getAuth: () => ({ currentUser: null }),
   signInAnonymously: jest.fn(async () => ({})),
@@ -44,12 +53,22 @@ const mockRead = (dates: Record<string, StoredFinancialOrders>) => {
   }));
 };
 
-const request = async (init = "2026/11/23", end = init) => {
+const request = async (
+  init = "2026/11/23",
+  end = init,
+  extra = {},
+  role?: string,
+) => {
   const send = jest.fn();
   const status = jest.fn(() => ({ send }));
   await handler(
-    { body: { init, end } } as NextApiRequest,
-    { status } as unknown as NextApiResponse,
+    {
+      body: { init, end, ...extra },
+      headers: role
+        ? { authorization: `Bearer ${jwt.sign({ type: role }, SEED_OF_JWT)}` }
+        : {},
+    } as NextApiRequest,
+    { status, setHeader: jest.fn() } as unknown as NextApiResponse,
   );
   return { status, send };
 };
@@ -225,4 +244,65 @@ it("[ERROR] rejects a versioned payment without a valid total", async () => {
   } finally {
     log.mockRestore();
   }
+});
+
+it("[OK] reports expenses on their scheduled dates only for administrators", async () => {
+  mockRead({});
+  jest.mocked(getDocs).mockResolvedValue({
+    docs: [
+      {
+        id: "fixed",
+        data: () => ({
+          kind: "payroll",
+          date: "2026-11-15",
+          frequency: "biweekly",
+          cents: 10000,
+          name: "Worker",
+        }),
+      },
+      {
+        id: "variable",
+        data: () => ({
+          kind: "variable",
+          date: "2026-11-29",
+          cents: 500,
+          name: "Gas",
+        }),
+      },
+    ],
+  } as unknown as Awaited<ReturnType<typeof getDocs>>);
+  const denied = await request(
+    "2026/11/29",
+    "2026/11/30",
+    { includeExpenses: true },
+    "mesero",
+  );
+  expect(denied.status).toHaveBeenCalledWith(403);
+  expect(getDocs).not.toHaveBeenCalled();
+  const report = await request(
+    "2026/11/29",
+    "2026/11/30",
+    { includeExpenses: true },
+    "admin",
+  );
+  expect(report.status).toHaveBeenCalledWith(200);
+  expect(report.send).toHaveBeenCalledWith({
+    error: false,
+    data: [
+      {
+        date: "2026/11/29",
+        data: [],
+        expenses: [
+          { id: "variable", name: "Gas", kind: "variable", cents: 500 },
+        ],
+      },
+      {
+        date: "2026/11/30",
+        data: [],
+        expenses: [
+          { id: "fixed", name: "Worker", kind: "fixed", cents: 10000 },
+        ],
+      },
+    ],
+  });
 });

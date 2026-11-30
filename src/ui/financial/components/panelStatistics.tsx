@@ -8,6 +8,7 @@ type Props = {
 
 const PanelStatisticsFinancial = ({ list }: Props) => {
   let total = 0;
+  let variableCents = 0;
   let totalDiscount = 0;
   let totalPropine = 0;
   let totalTravel = 0;
@@ -21,7 +22,12 @@ const PanelStatisticsFinancial = ({ list }: Props) => {
   let inHouseSales = 0;
   let paidInHouseOrders = 0;
 
-  for (const { data } of list) {
+  for (const { data, expenses } of list) {
+    variableCents += (expenses ?? []).reduce(
+      (sum, expense) =>
+        expense.kind === "variable" ? sum + expense.cents : sum,
+      0,
+    );
     for (const order of data) {
       const units = order.dishesDescription.reduce(
         (sum, dish) => sum + dish.number,
@@ -66,6 +72,10 @@ const PanelStatisticsFinancial = ({ list }: Props) => {
       </h2>
       <div className='grid gap-3 p-4 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-3'>
         <p>Total vendido: {currencyFormat(total)}</p>
+        <p className='font-semibold'>
+          Total - Gastos:{" "}
+          {currencyFormat((Math.round(total * 100) - variableCents) / 100)}
+        </p>
         <p>Total de descuentos aplicados: {currencyFormat(totalDiscount)}</p>
         <p>Total de platillos expedidos: {dishesAttended}</p>
         <p>Propinas recibidas: {currencyFormat(totalPropine)}</p>

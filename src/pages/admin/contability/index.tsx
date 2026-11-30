@@ -1,3 +1,4 @@
+import { PeriodExpenses } from "@/ui/financial/components/PeriodExpenses";
 import { ContabilityTour, ContabilityTourHelp } from "@/tour/admin/contability";
 import { useContability } from "@/ui/financial/hooks/useContability";
 import { useRouter } from "next/router";
@@ -96,6 +97,7 @@ const ContabilityPage = () => {
               <div data-contability-tour='statistics'>
                 <PanelStatisticsFinancial list={listSelected} />
               </div>
+              <PeriodExpenses list={listSelected} />
               <div className='grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
                 <div
                   data-contability-tour='orders'

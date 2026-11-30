@@ -7,3 +7,4 @@ export const DB_ORDERS_APPLICATION = "solicitudes_de_edicion";
 export const DB_DIRECTORY = "directory";
 export const DB_EXPENSES = "expenses";
 export const DB_RECIPES = "recipes";
+export const DB_EXPENSE_RECORDS = "expense_records";

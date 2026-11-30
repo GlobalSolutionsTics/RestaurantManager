@@ -4,6 +4,7 @@ import {
   URL_ADMIN_CONTABILITY,
   URL_ADMIN_DIRECTORY,
   URL_ADMIN_DISHES,
+  URL_ADMIN_EXPENSES,
   URL_ADMIN_INVENTORY,
   URL_ADMIN_KITCHEN_TYPES,
   URL_ADMIN_ORDERS,
@@ -13,6 +14,7 @@ import {
 import {
   ContactsOutlined,
   Inventory2Outlined,
+  PriceChangeOutlined,
   MenuBookOutlined,
   OutdoorGrillOutlined,
   PeopleOutline,
@@ -38,6 +40,7 @@ const menuItems = [
   { href: URL_ADMIN_ORDERS, label: "Órdenes", Icon: ReceiptLongOutlined },
   { href: URL_ADMIN_INVENTORY, label: "Inventario", Icon: Inventory2Outlined },
   { href: URL_ADMIN_RECIP_BOOK, label: "Recetario", Icon: MenuBookOutlined },
+  { href: URL_ADMIN_EXPENSES, label: "Gastos", Icon: PriceChangeOutlined },
   {
     href: URL_ADMIN_CONTABILITY,
     label: "Contabilidad",

@@ -14,8 +14,9 @@ Para todo desarrollo debes de:
     - Actualiza la version en el package.json.
   - El archivo debe contener un resumen de los cambios hechos.
 - Todo tour debe estár src/tour/<path-of-file>/\*
+  - Todo tour debe guardar la cookie usando un servicio de validacion al finalizar que genere la cookie.
 
-**********\*\***********\*\*\***********\*\***********+
+****\*\*****\*\*****\*\*****\*\*\*****\*\*****\*\*****\*\*****+
 LIBRERÍAS DEL PROYECTO
 
 ---

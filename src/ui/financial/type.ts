@@ -1,3 +1,4 @@
+import type { ExpenseOccurrence } from "@/mvvm/expenses/domain";
 export type FinancialDish = {
   id: string;
   name: string;
@@ -37,6 +38,7 @@ export type Order = {
 };
 
 export type FinancialResponse = {
+  expenses?: ExpenseOccurrence[];
   date: string;
   data: Order[];
 };

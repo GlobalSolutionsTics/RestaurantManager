@@ -20,3 +20,5 @@ export const URL_ADMIN_CONTABILITY = "/admin/contability";
 export const URL_ADMIN_CONFIGURATIONS = "/admin/configuration";
 export const URL_CASHER_DIRECTORY = "/casher/directory";
 export const URL_CASHER_ORDERS = "/casher/orders";
+
+export const URL_ADMIN_EXPENSES = "/admin/expenses";

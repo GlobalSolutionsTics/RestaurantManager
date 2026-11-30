@@ -1,3 +1,4 @@
+import { PeriodExpenses } from "@/ui/financial/components/PeriodExpenses";
 import {
   act,
   fireEvent,
@@ -131,4 +132,28 @@ it("[OK] averages recorded dine-in counts and includes all known diners in the p
   );
   expect(screen.getByText("Comensales atendidos: 6")).toBeTruthy();
   expect(screen.getByText("Comensales promedio por mesa: 2.5")).toBeTruthy();
+});
+
+it("[OK] deducts variable expenses only and shows both kinds in the period detail", () => {
+  const list = [
+    {
+      date: "2026/11/23",
+      data: [order],
+      expenses: [
+        { id: "rent", name: "Rent", kind: "fixed" as const, cents: 10000 },
+        { id: "gas", name: "Gas", kind: "variable" as const, cents: 4025 },
+      ],
+    },
+  ];
+  render(
+    <>
+      <PanelStatisticsFinancial list={list} />
+      <PeriodExpenses list={list} />
+    </>,
+  );
+  expect(screen.getByText("Total - Gastos: $557.75")).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Rent Fijo \$100.00/ })).toBeTruthy();
+  expect(
+    screen.getByRole("row", { name: /Gas Variable \$40.25/ }),
+  ).toBeTruthy();
 });
