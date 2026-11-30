@@ -15,7 +15,7 @@ import { TOKEN_ID } from "@/utils/strings";
 jest.mock("next/router", () => ({
   useRouter: () => ({ pathname: "/admin/contability", push: jest.fn() }),
 }));
-jest.mock("@/pages/admin/components/menu", () => () => null);
+jest.mock("@/components/admin/menu", () => () => null);
 jest.mock("@/pages/admin/components/protectPage", () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => children,
