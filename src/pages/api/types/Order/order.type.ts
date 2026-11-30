@@ -3,27 +3,6 @@ import type { OrdersDishesStatus } from "@/enums/orders.enum";
 import { StatusEnum } from "@/enums/states.enum";
 import type { Payment } from "@/components/admin/paymentForm/types";
 
-export type DishesWithOrder = TMenuResponse & {
-  number: number;
-  notes?: string;
-  status?: OrdersDishesStatus;
-  preparingKitchen?: string;
-};
-
-export type DinersDivisioTotal = {
-  diner: number;
-  dishes: DishesWithOrder[];
-  total: number;
-};
-
-export type UpdateDinersDivisionRequest = {
-  diners: number;
-  allocations: {
-    diner: number;
-    dishes: { key: string; number: number }[];
-  }[];
-};
-
 export type StoredPayment = {
   [Field in keyof Payment]: Payment[Field] | string;
 } & {
