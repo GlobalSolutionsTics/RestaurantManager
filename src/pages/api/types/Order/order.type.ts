@@ -33,6 +33,27 @@ export type StoredPayment = {
 
 export type KitchenEditNotice = { kitchens: string[] };
 
+export type DishesWithOrder = TMenuResponse & {
+  number: number;
+  notes?: string;
+  status?: OrdersDishesStatus;
+  preparingKitchen?: string;
+};
+
+export type DinersDivisioTotal = {
+  diner: number;
+  dishes: DishesWithOrder[];
+  total: number;
+};
+
+export type UpdateDinersDivisionRequest = {
+  diners: number;
+  allocations: {
+    diner: number;
+    dishes: { key: string; number: number }[];
+  }[];
+};
+
 export type TOrder = {
   name: string;
   diners: number;

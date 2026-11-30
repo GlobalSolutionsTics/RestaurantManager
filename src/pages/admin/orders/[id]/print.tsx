@@ -55,6 +55,13 @@ function OrderTicket({ id, enabled }: { id: string; enabled: boolean }) {
   const client = clientList?.find(({ uuid }) => uuid === clientId);
   const saved = hasRegisteredPayment || isSaved;
 
+  const DISABLED_SAVE = paymentInfo?.isIncomplete === true || isSaved;
+  const IS_WITH_DISCOUNT =
+    paymentInfo &&
+    paymentInfo?.discount !== undefined &&
+    paymentInfo?.discount !== 0;
+  const SHOW_PAYMENT_INFO = information?.payment || isSaved;
+
   return (
     <>
       <PageHeader
