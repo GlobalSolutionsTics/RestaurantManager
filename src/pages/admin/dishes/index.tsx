@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -17,7 +18,7 @@ import {
   MenuItem,
   TextField,
 } from "@mui/material";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import ProtectPage from "../components/protectPage";
@@ -155,25 +156,21 @@ export default function DishesAdminPage() {
         <MenuAdmin router={router} basePath={router.pathname} />
         <main className='min-w-0 flex-1 px-3 py-5 text-slate-900 sm:px-8 lg:py-10'>
           <div className='mx-auto max-w-6xl space-y-6'>
-            <header className='flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-slate-900 to-blue-dark p-5 text-white shadow-sm sm:p-8'>
-              <div className='flex items-center gap-4'>
-                <span className='grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15'>
-                  <SetMealOutlined />
-                </span>
-                <h1 className='text-3xl font-semibold tracking-tight sm:text-4xl'>
-                  Platillos
-                </h1>
-              </div>
-              {!openEdit && (
-                <button
-                  type='button'
-                  className={secondaryButton}
-                  onClick={() => setOpenEdit(true)}
-                >
-                  <EditOutlined fontSize='small' /> Editar precios
-                </button>
-              )}
-            </header>
+            <PageHeader
+              title='Platillos'
+              icon={<SetMealOutlined />}
+              actions={
+                !openEdit && (
+                  <button
+                    type='button'
+                    className={secondaryButton}
+                    onClick={() => setOpenEdit(true)}
+                  >
+                    <EditOutlined fontSize='small' /> Editar precios
+                  </button>
+                )
+              }
+            />
             {openEdit && kitchenError && (
               <Alert
                 severity='error'

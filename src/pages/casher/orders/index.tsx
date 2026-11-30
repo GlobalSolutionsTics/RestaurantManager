@@ -2,7 +2,7 @@ import { groupOrderDishes } from "@/utils/groupOrderDishes";
 import { useRouter } from "next/router";
 import { useReactToPrint } from "react-to-print";
 import { Analytics } from "@vercel/analytics/react";
-import MenuAdmin from "../components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAuth, signInAnonymously } from "firebase/auth";

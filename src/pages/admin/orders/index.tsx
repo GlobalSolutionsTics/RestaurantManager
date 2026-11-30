@@ -1,255 +1,114 @@
-import { groupOrderDishes } from "@/utils/groupOrderDishes";
-import { useRouter } from "next/router";
-import { useReactToPrint } from "react-to-print";
+import { PageHeader } from "@/components/PageHeader";
+import { useAdminOrders } from "@/hooks/Orders/useAdminOrders";
+import type { RootRedux } from "@/store/store";
+import { AdminOrderCard } from "@/ui/adminOrders/AdminOrderCard";
+import { orderPanel, secondaryButton } from "@/ui/adminOrders/constants";
+import { ADMIN } from "@/utils/users";
+import { FilterFramesOutlined } from "@mui/icons-material";
+import { Alert } from "@mui/material";
 import { Analytics } from "@vercel/analytics/react";
-import MenuAdmin from "../components/menu";
 import Head from "next/head";
+import { useRouter } from "next/router";
+import { useState } from "react";
+import { useSelector } from "react-redux";
+import MenuAdmin from "@/components/admin/menu";
 import ProtectPage from "../components/protectPage";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getAuth, signInAnonymously } from "firebase/auth";
-import { onValue, ref } from "firebase/database";
-import { realtimeDB } from "@firebase/config";
-import { RT_ORDER_TABLE_NAME } from "@models/names";
-import { TResponseOrders } from "@/types/menu.types";
-import { Box, Button, Modal } from "@mui/material";
-import Image from "next/image";
-import { currencyFormat, getActualDateDB, textToString } from "@/utils/formats";
-import TicketAdmin from "../../../components/ticketAdmin";
-import { StatusEnum } from "@/enums/states.enum";
-import { CLIENT, DEFAULT_TABLE_LLEVAR, ENV } from "@/utils/constants";
-import { ADMIN, TOKEN } from "@/utils/users";
 
-const style = {
-  position: "absolute" as "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 600,
-  bgcolor: "background.paper",
-  border: "2px solid #000",
-  boxShadow: 24,
-  p: 4,
-  overflowY: "auto",
-};
-
-enum EListOrders {
-  ACTIVED = "ACTIVE",
-  CLOSED = "CLOSED",
-}
-
-const OrdersPage = () => {
-  const [orderShow, setOrderShow] = useState<EListOrders>(EListOrders.ACTIVED);
-  const [ordersClosed, setOrdersClosed] = useState<Array<TResponseOrders>>([]);
-  const [ordersActive, setOrdersActived] = useState<Array<TResponseOrders>>([]);
-  const [dataOrderSelected, setDataOrderSelected] = useState<TResponseOrders>({
-    name: "",
-    uuid: "",
-    dishes: 0,
-    tableNumber: 0,
-    dishesDescription: [],
-    status: "",
-  });
-  //Modal controller
-  const [showModalPrint, setShowModalPrint] = useState(false);
-
+export default function OrdersPage() {
   const router = useRouter();
-  //Print controller
-  const componentRef = useRef(null);
-
-  //Handle functions
-  const handlePrint = useReactToPrint({ content: () => componentRef.current });
-  const handlePrintData = (data: TResponseOrders) => {
-    setDataOrderSelected(data);
-    setShowModalPrint(true);
-  };
-
-  const handleChangeView = (status: EListOrders) => setOrderShow(status);
-
-  //Toggle functions
-  const toggleModalPrint = () => {
-    if (showModalPrint) {
-      setDataOrderSelected({
-        name: "",
-        uuid: "",
-        dishes: 0,
-        tableNumber: 0,
-        dishesDescription: [],
-        status: "",
-      });
-      setShowModalPrint(false);
-    } else {
-      setShowModalPrint(true);
-    }
-  };
-
-  const autheticate = useCallback(async () => {
-    const auth = getAuth();
-    await signInAnonymously(auth);
-  }, []);
-
-  function filtrarPorFecha(objetos: any, fecha: any) {
-    const fechaFiltro = Date.parse(fecha);
-
-    return objetos.filter((objeto: any) => {
-      const fechaObjeto = Date.parse(objeto.creatAt);
-      if (objeto.creatAt !== undefined) {
-        console.log(new Date(objeto.creatAt).toDateString(), objeto.uuid);
-      }
-      return fechaObjeto === fechaFiltro;
-    });
-  }
-
-  useEffect(() => {
-    autheticate();
-    const date = getActualDateDB();
-    const connection = ref(
-      realtimeDB,
-      RT_ORDER_TABLE_NAME + "/" + date.year + "/" + date.month + "/" + date.day,
-    );
-    return onValue(connection, (snapshot) => {
-      if (snapshot.exists()) {
-        const data: Array<TResponseOrders> = snapshot.val();
-        const elements: Array<TResponseOrders> = Object.values(data).sort(
-          (a: any, b: any) => a.orderId - b.orderId,
-        );
-        const filtersActived = elements.filter(
-          (itm) =>
-            itm.status !== StatusEnum.CLOSED &&
-            itm.status !== StatusEnum.CANCELED,
-        );
-        const filtersClosed = elements.filter(
-          (itm) =>
-            itm.status === StatusEnum.CLOSED ||
-            itm.status === StatusEnum.CANCELED,
-        );
-        setOrdersClosed(filtersClosed);
-        setOrdersActived(filtersActived);
-      }
-    });
-  }, []);
+  const profile = useSelector((store: RootRedux) => store.user.type);
+  const { open, closed, state, retry } = useAdminOrders(profile === ADMIN);
+  const [closedView, setClosedView] = useState(false);
+  const visible = closedView ? closed : open;
 
   return (
     <ProtectPage push={router.push} requiredProfiles={ADMIN}>
       <Head>
-        <title>Administrador | Ordenes</title>
+        <title>Órdenes | Administración</title>
       </Head>
-      <div className='flex flex-row'>
+      <div className='flex min-h-screen bg-slate-100'>
         <MenuAdmin router={router} basePath={router.pathname} />
-        <div className='flex flex-col w-full h-min-[100vh] px-8 py-4'>
-          <div className='flex flex-row justify-between'>
-            <div className='font-primary text-[2rem] mb-4 text-black'>
-              Listado de ordenes actuales
-            </div>
-            <div>
-              <Button
-                onClick={() => handleChangeView(EListOrders.ACTIVED)}
-                className={
-                  orderShow === EListOrders.ACTIVED
-                    ? "!bg-blue !text-white"
-                    : ""
-                }
+        <main className='min-w-0 flex-1 px-3 py-5 text-slate-900 sm:px-8 lg:py-10'>
+          <div className='mx-auto max-w-6xl space-y-6'>
+            <PageHeader
+              title='Órdenes'
+              description='Consulta las órdenes del día y administra sus tickets.'
+              icon={<FilterFramesOutlined />}
+            />
+            <div className='grid items-start gap-4 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,3fr)]'>
+              <section className={orderPanel} aria-label='Filtrar órdenes'>
+                <h2 className='mb-3 text-lg font-semibold'>Estado</h2>
+                <div className='grid gap-1'>
+                  {[
+                    { closed: false, label: "Abiertas", count: open.length },
+                    { closed: true, label: "Cerradas", count: closed.length },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type='button'
+                      aria-pressed={closedView === item.closed}
+                      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-dark ${
+                        closedView === item.closed
+                          ? "bg-blue-dark text-white"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
+                      onClick={() => setClosedView(item.closed)}
+                    >
+                      {item.label}
+                      <span>{item.count}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section
+                className='min-w-0 space-y-4'
+                aria-labelledby='admin-orders-list'
               >
-                Ordenes abiertas
-              </Button>
-              <Button
-                onClick={() => handleChangeView(EListOrders.CLOSED)}
-                className={
-                  orderShow === EListOrders.CLOSED ? "!bg-blue !text-white" : ""
-                }
-              >
-                Ordenes cerradas
-              </Button>
+                <div className={orderPanel}>
+                  <h2 id='admin-orders-list' className='text-lg font-semibold'>
+                    {closedView ? "Órdenes cerradas" : "Órdenes abiertas"}
+                  </h2>
+                </div>
+                {state === "loading" && (
+                  <p className={orderPanel} role='status'>
+                    Cargando órdenes…
+                  </p>
+                )}
+                {state === "error" && (
+                  <Alert
+                    severity='error'
+                    action={
+                      <button
+                        type='button'
+                        className={secondaryButton}
+                        onClick={retry}
+                      >
+                        Reintentar
+                      </button>
+                    }
+                  >
+                    No se pudieron cargar las órdenes.
+                  </Alert>
+                )}
+                {state === "ready" && visible.length === 0 && (
+                  <p className='rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600'>
+                    No hay órdenes {closedView ? "cerradas" : "abiertas"} para
+                    hoy.
+                  </p>
+                )}
+                {visible.length > 0 && (
+                  <ul className='grid gap-3 xl:grid-cols-2'>
+                    {visible.map((order) => (
+                      <AdminOrderCard key={order.uuid} order={order} />
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           </div>
-          <div className='grid lg:grid-cols-4 lg:gap-4 md:grid-cols-3 md:gap-3 sm:grid-cols-1 sm:gap-1 overflow-y-auto '>
-            {orderShow === EListOrders.ACTIVED &&
-              ordersActive.length > 0 &&
-              ordersActive.map((itm) => (
-                <TicketAdmin
-                  key={itm.uuid}
-                  itm={itm}
-                  onDelete={handlePrintData}
-                />
-              ))}
-            {orderShow === EListOrders.CLOSED &&
-              ordersClosed.length > 0 &&
-              ordersClosed.map((itm) => (
-                <TicketAdmin key={itm.uuid} itm={itm} />
-              ))}
-          </div>
-        </div>
+        </main>
       </div>
-      <Modal open={showModalPrint} onClose={toggleModalPrint}>
-        <Box sx={style}>
-          <button
-            onClick={handlePrint}
-            className='bg-aqua text-white font-secondary p-2'
-          >
-            IMPRIMIR
-          </button>
-          <div ref={componentRef} className='mb-4 px-4'>
-            <div className='flex items-center justify-center'>
-              <Image
-                src={"/logo_con_fondo.png"}
-                width={200}
-                height={200}
-                alt='Image logo'
-              />
-            </div>
-            <p className='font-primary font-bold text-center mb-2'>
-              MARIS QUERIDA
-            </p>
-            <p className='font-secondary mb-2'>
-              Valle del vístula esquina Valle de Oaxaca. Valle de Aragon 2da
-              Secc, 57100 Nezahualcóyotl, Méx., Mexico City, Mexico
-            </p>
-            <p className='font-secondary text-center mb-2'>
-              COMPROBANTE DE PAGO
-            </p>
-            <div className='gird grid-cols-3 font-secondary gap-3 mb-2'>
-              {dataOrderSelected.tableNumber === DEFAULT_TABLE_LLEVAR &&
-                "Orden para llevar"}
-              {dataOrderSelected.tableNumber !== DEFAULT_TABLE_LLEVAR && (
-                <>Mesa {dataOrderSelected.tableNumber}</>
-              )}
-            </div>
-            <div className='grid grid-cols-4 font-secondary gap-4'>
-              <div className='font-bold'>Cant.</div>
-              <div className='font-bold'>Desc.</div>
-              <div className='font-bold'>Precio Unit.</div>
-              <div className='font-bold'>Importe</div>
-            </div>
-            {groupOrderDishes(dataOrderSelected.dishesDescription).map((itm) => (
-              <div key={itm.key} className='grid grid-cols-4 font-secondary gap-4'>
-                <div>{itm.number}</div>
-                <div>{itm.name}</div>
-                <div>{currencyFormat(itm.price)}</div>
-                <div>{currencyFormat(itm.price * itm.number)}</div>
-              </div>
-            ))}
-            <div className='font-primary font-bold w-full mt-4'>
-              TOTAL:{" "}
-              {currencyFormat(
-                dataOrderSelected.dishesDescription.reduce(
-                  (prev, next) => prev + next.number * next.price,
-                  0,
-                ),
-              )}
-            </div>
-            <div className='font-secondary text-[1.25rem] w-full mt-4'>
-              {textToString(
-                dataOrderSelected.dishesDescription.reduce(
-                  (prev, next) => prev + next.number * next.price,
-                  0,
-                ),
-              )}
-            </div>
-          </div>
-        </Box>
-      </Modal>
       <Analytics />
     </ProtectPage>
   );
-};
-
-export default OrdersPage;
+}

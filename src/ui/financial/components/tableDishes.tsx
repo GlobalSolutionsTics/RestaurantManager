@@ -1,5 +1,5 @@
 import { DEFAULT_TABLE_LLEVAR } from "@/utils/constants";
-import { currencyFormat, getFloat } from "@/utils/formats";
+import { currencyFormat } from "@/utils/formats";
 import { FinancialResponse, Order } from "../type";
 
 type Props = {
@@ -12,7 +12,7 @@ const TableDishes = ({ list, onCheck }: Props) => {
   };
   return (
     <div>
-      <div className='w-full flex flex-row bg-enabled-dark p-2'>
+      <div className='flex bg-slate-100 p-3 text-sm font-semibold text-slate-700'>
         <div className='basis-1/6'>Fecha</div>
         <div className='basis-1/6'>Mesa</div>
         <div className='basis-1/6'>Platillos</div>
@@ -25,17 +25,18 @@ const TableDishes = ({ list, onCheck }: Props) => {
           list.map((itm) => (
             <div key={itm.date} className='w-full flex flex-col'>
               {itm?.data?.length > 0 && (
-                <p className='sticky top-0 p-2 bg-white'>{itm.date}</p>
+                <p className='sticky top-0 border-y border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700'>
+                  {itm.date}
+                </p>
               )}
 
-              <div className='[&>*]:bg-enabled [&>*:nth-child(odd)]:!bg-blue-dark [&>*:nth-child(odd)]:!text-white'>
+              <div className='[&>*:nth-child(even)]:bg-slate-50'>
                 {itm?.data?.map((dish) => {
-                  const discount = getFloat(dish.discount);
-                  const propine = getFloat(dish.propine);
+                  const payment = dish.payment;
                   return (
                     <div
                       key={dish.uuid}
-                      className='w-full flex flex-row p-2 hover:cursor'
+                      className='flex cursor-pointer px-3 py-2 text-sm hover:!bg-slate-100'
                       onClick={() => handleCheck(dish)}
                     >
                       <div className='basis-1/6'>{dish.createdAtTmp}</div>
@@ -45,15 +46,20 @@ const TableDishes = ({ list, onCheck }: Props) => {
                           : "MESA " + dish.tableNumber}
                       </div>
                       <div className='basis-1/6'>
-                        {dish.dishesDescription.length}
+                        {dish.dishesDescription.reduce(
+                          (sum, line) => sum + line.number,
+                          0,
+                        )}
                       </div>
                       <div className='basis-1/6'>
-                        {currencyFormat(dish.total + propine - discount)}
+                        {payment ? currencyFormat(payment.total) : "Pendiente"}
                       </div>
                       <div className='basis-1/6'>
-                        {currencyFormat(discount)}
+                        {payment ? currencyFormat(payment.discount) : "—"}
                       </div>
-                      <div className='basis-1/6'>{currencyFormat(propine)}</div>
+                      <div className='basis-1/6'>
+                        {payment ? currencyFormat(payment.propina) : "—"}
+                      </div>
                     </div>
                   );
                 })}

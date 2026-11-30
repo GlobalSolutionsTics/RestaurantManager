@@ -4,6 +4,7 @@ import { updateOrderService } from "@/services/order";
 import { TResponseOrders } from "@/types/menu.types";
 import { DEFAULT_TABLE_LLEVAR } from "@/utils/constants";
 import { currencyFormat } from "@/utils/formats";
+import { canCancelOrder, canFinalizeOrder } from "@/utils/orderCompletionRules";
 import { TOKEN_ID } from "@/utils/strings";
 import { URL_BASE } from "@/utils/urls";
 import {
@@ -34,6 +35,8 @@ const style = {
 
 const TicketAdmin = ({ itm, onDelete }: TProps) => {
   const [loading, setLoading] = useState(false);
+  const canFinalize = canFinalizeOrder(itm);
+  const canCancel = canCancelOrder(itm);
   const [openModalFinish, setOpenModalFinish] = useState(false);
   const [openModalCancel, setOpenModalCancel] = useState(false);
 
@@ -41,6 +44,7 @@ const TicketAdmin = ({ itm, onDelete }: TProps) => {
   const toggleModalCancel = () => setOpenModalCancel(!openModalCancel);
 
   const handleFinishOrder = async () => {
+    if (!canFinalize || loading) return;
     const token = sessionStorage.getItem(TOKEN_ID);
     setLoading(true);
     if (token) {
@@ -57,6 +61,7 @@ const TicketAdmin = ({ itm, onDelete }: TProps) => {
   };
 
   const handleCloseOrder = async () => {
+    if (!canCancel || loading) return;
     const token = sessionStorage.getItem(TOKEN_ID);
     setLoading(true);
     if (token) {
@@ -147,25 +152,22 @@ const TicketAdmin = ({ itm, onDelete }: TProps) => {
           >
             <PrintOutlined /> Imprimir
           </button>
-          {itm.status !== StatusEnum.CLOSED &&
-            itm.status !== StatusEnum.CANCELED &&
-            itm.status !== StatusEnum.ORDER_READY && (
-              <button
-                className='w-full bg-waiting-dark text-white font-primary p-2'
-                onClick={toggleModalCancel}
-              >
-                <DoDisturb /> Cancelar
-              </button>
-            )}
-          {itm.status !== StatusEnum.CLOSED &&
-            itm.status !== StatusEnum.CANCELED && (
-              <button
-                className='w-full bg-aqua text-white font-primary p-2'
-                onClick={toggleModalFinish}
-              >
-                <AssignmentTurnedIn /> Terminar
-              </button>
-            )}
+          {canCancel && (
+            <button
+              className='w-full bg-waiting-dark text-white font-primary p-2'
+              onClick={toggleModalCancel}
+            >
+              <DoDisturb /> Cancelar
+            </button>
+          )}
+          {canFinalize && (
+            <button
+              className='w-full bg-aqua text-white font-primary p-2'
+              onClick={toggleModalFinish}
+            >
+              <AssignmentTurnedIn /> Terminar
+            </button>
+          )}
         </div>
       )}
 
@@ -198,6 +200,7 @@ const TicketAdmin = ({ itm, onDelete }: TProps) => {
                   Cancelar
                 </button>
                 <button
+                  disabled={!canFinalize}
                   onClick={handleFinishOrder}
                   className='bg-danger p-2 font-secondary rounded-lg text-white hover:bg-danger-dark transition-all'
                 >
@@ -238,6 +241,7 @@ const TicketAdmin = ({ itm, onDelete }: TProps) => {
                   Cerrar
                 </button>
                 <button
+                  disabled={!canCancel}
                   onClick={handleCloseOrder}
                   className='bg-waiting-dark p-2 font-secondary rounded-lg text-white hover:bg-danger-dark transition-all'
                 >

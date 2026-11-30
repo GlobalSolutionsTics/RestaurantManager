@@ -1,75 +1,59 @@
+import { PageHeader } from "@/components/PageHeader";
 import { PaymentTicketComponent } from "@/components/PaymentTicketComponent";
-import { Analytics } from "@vercel/analytics/react";
-import { useWaiterName } from "@/components/waiter/useWaiterName";
-import { TDirectory } from "@/types/directory.types";
-import { Box, Modal } from "@mui/material";
-import Head from "next/head";
-import { useRouter } from "next/router";
-import { useRef, useState } from "react";
-import { useReactToPrint } from "react-to-print";
 import { PaymentForm } from "@/components/admin/paymentForm";
 import { PaymentButtons } from "@/components/admin/paymentButtons";
+import { orderTableLabel } from "@/components/orders/WaiterOrderLayout";
+import { useWaiterName } from "@/components/waiter/useWaiterName";
 import { useOrderPrint } from "@/hooks/Orders/useOrderPrint";
 import { useOrderAdminActions } from "@/hooks/Orders/useOrderAdminActions";
+import type { RootRedux } from "@/store/store";
+import { orderPanel, secondaryButton } from "@/ui/adminOrders/constants";
+import { ADMIN, CASHER } from "@/utils/users";
+import { ArrowBack, ReceiptLongOutlined } from "@mui/icons-material";
+import {
+  Alert,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  TextField,
+} from "@mui/material";
+import { Analytics } from "@vercel/analytics/react";
+import Head from "next/head";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import { useReactToPrint } from "react-to-print";
+import MenuAdmin from "@/components/admin/menu";
+import ProtectPage from "../../components/protectPage";
 
-const style = {
-  position: "absolute" as "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 800,
-  bgcolor: "background.paper",
-  border: "2px solid #000",
-  boxShadow: 24,
-  p: 4,
-};
-
-const PrintOrderPage = () => {
-  const [selectedClients, setSelectedClient] = useState<Array<TDirectory>>([]);
-  const { query } = useRouter();
-  const { total, information, clientList, initializer } = useOrderPrint();
+function OrderTicket({ id, enabled }: { id: string; enabled: boolean }) {
+  const {
+    total,
+    information,
+    orderError,
+    clientList,
+    clientError,
+    retryOrder,
+    retryClients,
+  } = useOrderPrint(id, enabled);
+  const hasRegisteredPayment = Boolean(information?.payment);
   const waiterName = useWaiterName(information?.waiter);
   const {
-    handleChangePaymentInfo,
     handleSavePaymentInfo,
+    setPaymentInfo,
     isSaved,
+    saving,
     paymentInfo,
-  } = useOrderAdminActions({ onReset: initializer, query });
-
+  } = useOrderAdminActions(id, hasRegisteredPayment);
   const componentRef = useRef<HTMLDivElement>(null);
-  //Add client controller
-  const [showAddClientModal, setShowAddClientModal] = useState(false);
-  const CLIENT_FILTER = (client: TDirectory) =>
-    selectedClients.filter((selectedClient) => selectedClient !== client);
-
-  // toogle function
-  const toogleAddClientModal = () => {
-    setShowAddClientModal(!showAddClientModal);
-  };
-
-  const handleCheckboxChange = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-    client: TDirectory,
-  ) => {
-    if (event.target.checked) {
-      setSelectedClient([...selectedClients, client]);
-    } else {
-      setSelectedClient(CLIENT_FILTER(client));
-    }
-  };
-  const handleAddClient = async () => {
-    setShowAddClientModal(!showAddClientModal);
-  };
-
-  const handlePrint = useReactToPrint({ content: () => componentRef.current });
-
-  if (information === undefined) {
-    return (
-      <div className='min-w-[1100px] min-h-[590px] flex justify-center items-center font-primary text-[1.3rem]'>
-        <span className='loader mr-4'></span> Cargando Infomración
-      </div>
-    );
-  }
+  const print = useReactToPrint({ content: () => componentRef.current });
+  const [showClient, setShowClient] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const client = clientList?.find(({ uuid }) => uuid === clientId);
+  const saved = hasRegisteredPayment || isSaved;
 
   const DISABLED_SAVE = paymentInfo?.isIncomplete === true || isSaved;
   const IS_WITH_DISCOUNT =
@@ -80,91 +64,186 @@ const PrintOrderPage = () => {
 
   return (
     <>
-      <Head>
-        <title>Imprimir ticket</title>
-      </Head>
-      <div className='flex flex-row'>
-        <div className='basis-1/2 overflow-y-auto overflow-x-hidden'>
-          <PaymentButtons
-            disabledSave={DISABLED_SAVE}
-            onAddClient={handleAddClient}
-            onPrint={handlePrint}
-            onSave={handleSavePaymentInfo}
-          />
-          <PaymentForm
-            total={total}
-            onChange={handleChangePaymentInfo}
-            paymentInfo={information?.payment}
-          />
+      <PageHeader
+        title='Ticket de la orden'
+        description={(information && orderTableLabel(information)) || undefined}
+        icon={<ReceiptLongOutlined />}
+      />
+      {orderError && (
+        <Alert
+          severity='error'
+          action={
+            <button
+              type='button'
+              className={secondaryButton}
+              onClick={retryOrder}
+            >
+              Reintentar
+            </button>
+          }
+        >
+          No se pudo cargar la orden.
+        </Alert>
+      )}
+      {!orderError && information === undefined && (
+        <p role='status' className={orderPanel}>
+          Cargando orden…
+        </p>
+      )}
+      {information === null && (
+        <p className={orderPanel}>No encontramos esta orden.</p>
+      )}
+      {information && (
+        <div className='grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+          <section
+            className={`${orderPanel} space-y-4`}
+            aria-labelledby='ticket-payment'
+          >
+            <h2 id='ticket-payment' className='text-lg font-semibold'>
+              Información de pago
+            </h2>
+            {saved && <Alert severity='success'>Pago registrado.</Alert>}
+            <PaymentButtons
+              disabledSave={
+                !paymentInfo || paymentInfo.isIncomplete === true || saved
+              }
+              disabledPrint={!hasRegisteredPayment}
+              onAddClient={() => setShowClient(true)}
+              onPrint={() => {
+                if (hasRegisteredPayment) print();
+              }}
+              onSave={handleSavePaymentInfo}
+              saving={saving}
+            />
+            <PaymentForm
+              key={information.payment ? "paid" : "unpaid"}
+              total={total}
+              onChange={setPaymentInfo}
+              paymentInfo={information.payment}
+            />
+          </section>
+          <section
+            className={`${orderPanel} space-y-4`}
+            aria-labelledby='ticket-preview'
+          >
+            <h2 id='ticket-preview' className='text-lg font-semibold'>
+              Vista previa del ticket
+            </h2>
+            <PaymentTicketComponent
+              ref={componentRef}
+              information={information}
+              total={total}
+              waiterName={waiterName}
+              selectedClients={client ? [client] : []}
+              showPaymentInfo={hasRegisteredPayment}
+              showDiscount={Number(information.payment?.discount ?? 0) !== 0}
+            />
+          </section>
         </div>
-        <PaymentTicketComponent
-          ref={componentRef}
-          information={information}
-          total={total}
-          waiterName={waiterName}
-          selectedClients={selectedClients}
-          showPaymentInfo={Boolean(SHOW_PAYMENT_INFO)}
-          showDiscount={Boolean(IS_WITH_DISCOUNT)}
-        />
-        <Modal open={showAddClientModal} onClose={toogleAddClientModal}>
-          <Box sx={style}>
-            <div>
-              <div className='flex felx-col bg-blue p-4'>
-                <div className='flex items-center font-secondary font-bold text-white  basis-1/4'>
-                  Nombre
-                </div>
-                <div className='flex items-center font-secondary font-bold text-white  basis-1/4'>
-                  Direccion
-                </div>
-                <div className='flex items-center font-secondary font-bold text-white  basis-1/4'>
-                  Telefono
-                </div>
-                <div className='flex items-center font-secondary font-bold text-white  basis-1/4'>
-                  Acciones
-                </div>
-              </div>
-              <div>
-                {clientList.map((itm, ind) => (
-                  <div
-                    key={itm.uuid}
-                    className={`flex flex-row  ${
-                      ind % 2 === 0 ? "bg-enabled-dark" : "bg-enabled-light"
-                    } divide-x divide-slate-400`}
-                  >
-                    <div className='font-secondary basis-1/4 flex items-center p-2'>
-                      {itm.name}
-                    </div>
-                    <div className='font-secondary basis-1/4 flex items-center p-2'>
-                      {itm.adress}
-                    </div>
-                    <div className='font-secondary basis-1/4 flex items-center p-2'>
-                      {itm.phone}
-                    </div>
-                    <div className='font-secondary basis-1/4 flex justify-center p-2'>
-                      <input
-                        type='checkbox'
-                        onChange={(event) => handleCheckboxChange(event, itm)}
-                        checked={selectedClients.includes(itm)}
-                      ></input>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className='flex justify-end pt-2'>
+      )}
+      <Dialog
+        open={showClient}
+        onClose={() => setShowClient(false)}
+        fullWidth
+        maxWidth='sm'
+        PaperProps={{ sx: { borderRadius: 4 } }}
+        aria-labelledby='ticket-client'
+      >
+        <DialogTitle id='ticket-client'>Cliente del ticket</DialogTitle>
+        <DialogContent dividers>
+          {clientError ? (
+            <Alert
+              severity='error'
+              action={
                 <button
-                  onClick={toogleAddClientModal}
-                  className='bg-danger text-white font-secondary p-2 rounded-lg'
+                  type='button'
+                  className={secondaryButton}
+                  onClick={retryClients}
                 >
-                  CERRAR
+                  Reintentar
                 </button>
-              </div>
-            </div>
-          </Box>
-        </Modal>
-        <Analytics />
-      </div>
+              }
+            >
+              No se pudo cargar el directorio.
+            </Alert>
+          ) : !clientList ? (
+            <p role='status'>Cargando clientes…</p>
+          ) : clientList.length === 0 ? (
+            <p>No hay clientes registrados.</p>
+          ) : (
+            <TextField
+              select
+              fullWidth
+              label='Cliente'
+              value={clientId}
+              onChange={(event) => setClientId(event.target.value)}
+            >
+              <MenuItem value=''>Sin cliente</MenuItem>
+              {clientList.map((item) => (
+                <MenuItem key={item.uuid} value={item.uuid}>
+                  {item.name} · {item.phone}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <button
+            type='button'
+            className={secondaryButton}
+            onClick={() => setShowClient(false)}
+          >
+            Cerrar
+          </button>
+        </DialogActions>
+      </Dialog>
     </>
   );
-};
+}
 
-export default PrintOrderPage;
+export default function PrintOrderPage() {
+  const router = useRouter();
+  const profile = useSelector((store: RootRedux) => store.user.type);
+  const id =
+    typeof router.query.id === "string" &&
+    !/[.#$\[\]/\u0000-\u001f\u007f]/.test(router.query.id)
+      ? router.query.id
+      : "";
+
+  return (
+    <ProtectPage push={router.push} requiredProfiles={`${ADMIN},${CASHER}`}>
+      <Head>
+        <title>Ticket | Órdenes</title>
+      </Head>
+      <div className='flex min-h-screen bg-slate-100'>
+        {profile === ADMIN && (
+          <MenuAdmin router={router} basePath='/admin/orders' />
+        )}
+        <main className='min-w-0 flex-1 px-3 py-5 text-slate-900 sm:px-8 lg:py-10'>
+          <div className='mx-auto max-w-6xl space-y-5'>
+            <Link
+              href={profile === CASHER ? "/casher/orders" : "/admin/orders"}
+              className={secondaryButton}
+            >
+              <ArrowBack fontSize='small' /> Volver a órdenes
+            </Link>
+            {id ? (
+              <OrderTicket
+                key={id}
+                id={id}
+                enabled={profile === ADMIN || profile === CASHER}
+              />
+            ) : (
+              <p className={orderPanel} role='status'>
+                {router.isReady
+                  ? "No encontramos esta orden."
+                  : "Cargando orden…"}
+              </p>
+            )}
+          </div>
+        </main>
+      </div>
+      <Analytics />
+    </ProtectPage>
+  );
+}

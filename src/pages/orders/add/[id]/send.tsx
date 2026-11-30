@@ -1,3 +1,7 @@
+import {
+  canEditReviewPrice,
+  isValidReviewPrice,
+} from "@/utils/orderReviewPrice";
 import OrderReviewTour from "@/components/orders/OrderReviewTour";
 import DishBreakdownDialog from "@/components/orders/DishBreakdownDialog";
 import { OrderNoteField } from "@/components/orders/DishReviewFields";
@@ -185,15 +189,22 @@ function ReviewAddition({ orderId }: { orderId: string }) {
                   key={`${dish.type}-${dish.uuid ?? dish.name}-${index}`}
                   dish={dish}
                   lockQuantity={dish.isUniquePrice}
+                  priceEditable={canEditReviewPrice(dish)}
                   editable={!saving && !draft?.submitted && editing === null}
                   editing={editing === index}
                   onEdit={() => setEditing(index)}
                   onCancel={() => setEditing(null)}
                   onSave={(changes) => {
-                    if (!draft) return;
+                    if (!draft || draft.submitted || sending.current) return;
+                    const price = canEditReviewPrice(dish)
+                      ? changes.price
+                      : dish.price;
+                    if (!isValidReviewPrice(price)) return;
                     const updated = dishes
                       .map((item, position) =>
-                        position === index ? { ...item, ...changes } : item,
+                        position === index
+                          ? { ...item, ...changes, price }
+                          : item,
                       )
                       .filter((item) => (item.number ?? 0) > 0);
                     dispatch(setAdditionDraft({ ...draft, dishes: updated }));

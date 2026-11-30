@@ -54,8 +54,14 @@ export function getKitchenOrderAction(
   );
   if (dishes.some((dish) => isDishSent(dish.status))) return "prepare";
   if (
-    order.status === StatusEnum.IN_PROGRESS &&
-    dishes.some((dish) => dish.status === OrdersDishesStatus.IN_PREPARATION)
+    (order.status === StatusEnum.IN_PROGRESS ||
+      order.status === StatusEnum.EDITED) &&
+    (dishes.some((dish) => dish.status === OrdersDishesStatus.IN_PREPARATION) ||
+      (order.status === StatusEnum.EDITED &&
+        dishes.length > 0 &&
+        order.dishesDescription.every(
+          (dish) => Number(dish.number) <= 0 || isDishFinished(dish.status),
+        )))
   )
     return "finish";
 }

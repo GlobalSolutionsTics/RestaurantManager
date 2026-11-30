@@ -1,6 +1,8 @@
 export type Props = {
-  onSave: () => Promise<void>;
-  onPrint: any;
-  onAddClient: () => Promise<void>;
+  onSave: () => Promise<boolean>;
+  onPrint: () => void;
+  onAddClient: () => void;
   disabledSave: boolean;
+  disabledPrint: boolean;
+  saving: boolean;
 };

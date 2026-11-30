@@ -1,7 +1,7 @@
 import Head from "next/head";
 import ProtectPage from "./components/protectPage";
 import { useRouter } from "next/router";
-import MenuAdmin from "./components/menu";
+import MenuAdmin from "@/components/admin/menu";
 import { DoneOutline, Notifications, RoomService } from "@mui/icons-material";
 import { StatusApplicationEnum, StatusEnum } from "@/enums/states.enum";
 import { TResponseOrders } from "@/types/menu.types";
