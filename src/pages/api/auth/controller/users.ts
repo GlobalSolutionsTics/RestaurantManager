@@ -33,16 +33,24 @@ export const loginUsers = async (user: string, pass: string) => {
     );
 
     if (find) {
+      const kitchenType =
+        find.type === KITCHEN && typeof find.kitchenType === "string"
+          ? find.kitchenType
+          : undefined;
       const payload = {
         name: find.name,
         type: find.type,
         uuid: find.uuid,
-        kitchenType: find.type === KITCHEN ? find.kitchenType : undefined,
+        ...(kitchenType ? { kitchenType } : {}),
       };
 
       const token = jwt.sign(payload, SEED_OF_JWT, { expiresIn: "12h" });
 
-      return { token, type: find.type, kitchenType: payload.kitchenType };
+      return {
+        token,
+        type: find.type,
+        ...(kitchenType ? { kitchenType } : {}),
+      };
     } else {
       return false;
     }

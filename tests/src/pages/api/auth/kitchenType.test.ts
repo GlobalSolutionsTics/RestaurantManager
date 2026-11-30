@@ -45,9 +45,18 @@ it("persists the kitchen UUID and includes it in the login response and token", 
 it("supports legacy cooks and removes the assignment when the user changes roles", async () => {
   await createUser("Cocinero", "cocinero", "password", "cocina");
   expect(users[0]).not.toHaveProperty("kitchenType");
-  expect(await loginUsers("cocinero", "password")).toMatchObject({
+  const legacyLogin = await loginUsers("cocinero", "password");
+  if (!legacyLogin) throw new Error("El inicio de sesión legado falló.");
+
+  expect(legacyLogin).toMatchObject({ type: "cocina" });
+  expect(legacyLogin).not.toHaveProperty("kitchenType");
+  expect(jwt.verify(legacyLogin.token, SEED_OF_JWT)).toMatchObject({
     type: "cocina",
+    uuid: users[0].uuid,
   });
+  expect(jwt.verify(legacyLogin.token, SEED_OF_JWT)).not.toHaveProperty(
+    "kitchenType",
+  );
 
   await updateUser({ ...users[0], kitchenType: kitchenId });
   await updateUser({ ...users[0], type: "mesero" });
