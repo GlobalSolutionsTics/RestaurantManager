@@ -1,35 +1,34 @@
-import { useEffect } from "react";
+import { CloseRounded } from "@mui/icons-material";
+import { Drawer, IconButton } from "@mui/material";
+import type { TicketModalProps } from "../type";
 
-type Props = {
-  isOpen: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-};
-export const TicketModalCheck = ({ isOpen, onClose, children }: Props) => {
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-  return (
-    <div
-      className='fixed inset-0 z-50 flex items-center justify-end bg-black/20'
-      onClick={onClose}
-    >
-      <div
-        className='bg-white h-[100vh] overflow-y-auto p-4 rounded shadow-lg'
-        onClick={(e) => e.stopPropagation()}
+export const TicketModalCheck = ({
+  isOpen,
+  onClose,
+  children,
+}: TicketModalProps) => (
+  <Drawer
+    anchor='right'
+    open={isOpen}
+    onClose={onClose}
+    PaperProps={{
+      role: "dialog",
+      "aria-modal": true,
+      "aria-labelledby": "financial-ticket-title",
+      sx: { width: { xs: "100%", sm: 560 } },
+    }}
+  >
+    <header className='sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6'>
+      <h2
+        id='financial-ticket-title'
+        className='text-xl font-semibold text-blue-dark'
       >
-        {children}
-      </div>
-    </div>
-  );
-};
+        Detalle de la orden
+      </h2>
+      <IconButton aria-label='Cerrar detalle' onClick={onClose}>
+        <CloseRounded />
+      </IconButton>
+    </header>
+    <div className='bg-slate-50 p-4 sm:p-6'>{children}</div>
+  </Drawer>
+);

@@ -1,75 +1,69 @@
 import { currencyFormat } from "@/utils/formats";
 import { FinancialResponse, TableSalesDishes } from "../type";
-import { useCallback, useEffect, useState } from "react";
 
 type Props = {
   list: FinancialResponse[];
 };
 
 export const TableSalesForDishes = ({ list }: Props) => {
-  const [map, setMap] = useState<TableSalesDishes[]>([]);
-
-  const initTable = useCallback(() => {
-    const listOfDishes: TableSalesDishes[] = [];
-    list.forEach((itm) => {
-      if (itm?.data?.length > 0) {
-        itm.data.map((order) => {
-          order.dishesDescription.map((dish) => {
-            const index = listOfDishes.findIndex((ls) => ls.uuid === dish.uuid);
-            const units = dish.number !== "" ? (dish.number as number) : 0;
-            const body: TableSalesDishes = {
-              uuid: dish.uuid,
-              name: dish.name,
-              price: dish.price,
-              units: units,
-              total: dish.price * units,
-            };
-            if (index === -1) {
-              listOfDishes.push(body);
-            } else {
-              listOfDishes[index].units =
-                listOfDishes[index].units + body.units;
-              listOfDishes[index].total =
-                listOfDishes[index].total + body.total;
-            }
-          });
-        });
+  const rows = new Map<string, TableSalesDishes>();
+  for (const { data } of list) {
+    for (const order of data) {
+      if (!order.payment) continue;
+      for (const dish of order.dishesDescription) {
+        if (dish.number === 0) continue;
+        const row = rows.get(dish.id) ?? {
+          uuid: dish.id,
+          name: dish.name,
+          price: dish.price,
+          units: 0,
+          total: 0,
+        };
+        row.units += dish.number;
+        row.total += dish.price * dish.number;
+        rows.set(dish.id, row);
       }
-    });
-    setMap(listOfDishes);
-  }, [list]);
-  useEffect(() => {
-    initTable();
-  }, [list]);
+    }
+  }
+  const sales = Array.from(rows.values()).sort((a, b) => b.units - a.units);
 
   return (
-    <div className='w-full basis-1/2'>
-      <div className='w-full flex flex-row bg-enabled-dark p-2'>
+    <section className='min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm text-sm'>
+      <h2 className='border-b border-slate-200 px-4 py-3 text-base font-semibold'>
         Platillos que más vendieron
+      </h2>
+      <div className='flex bg-slate-50 p-2 font-medium text-slate-700'>
+        <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+          Platillo
+        </div>
+        <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+          Unidades
+        </div>
+        <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+          Precio unit
+        </div>
+        <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+          Importe bruto
+        </div>
       </div>
-      <div className='w-full flex flex-row p-2'>
-        <div className='basis-1/4 text-center'>Platillo</div>
-        <div className='basis-1/4 text-center'>Unidades</div>
-        <div className='basis-1/4 text-center'>Precio unit</div>
-        <div className='basis-1/4 text-center'>Venta total</div>
+      <div className='flex flex-col [&>*:nth-child(even)]:bg-slate-50 overflow-y-auto max-h-[400px]'>
+        {sales.map((itm) => (
+          <div key={itm.uuid} className='w-full flex flex-row p-2'>
+            <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+              {itm.name}
+            </div>
+            <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+              {itm.units}
+            </div>
+            <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+              {currencyFormat(itm.price)}
+            </div>
+            <div className='min-w-0 basis-1/4 break-words px-1 text-center'>
+              {currencyFormat(itm.total)}
+            </div>
+          </div>
+        ))}
       </div>
-      <div className='flex flex-col [&>*]:bg-enabled [&>*:nth-child(odd)]:!bg-blue-dark [&>*:nth-child(odd)]:!text-white overflow-y-auto max-h-[400px]'>
-        {map.length > 0 &&
-          map
-            .sort((a, b) => b.units - a.units)
-            .map((itm) => (
-              <div key={itm.uuid} className='w-full flex flex-row p-2'>
-                <div className='basis-1/4 text-center'>{itm.name}</div>
-                <div className='basis-1/4 text-center'>{itm.units}</div>
-                <div className='basis-1/4 text-center'>
-                  {currencyFormat(itm.price)}
-                </div>
-                <div className='basis-1/4 text-center'>
-                  {currencyFormat(itm.total)}
-                </div>
-              </div>
-            ))}
-      </div>
-    </div>
+    </section>
   );
 };

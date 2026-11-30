@@ -28,6 +28,7 @@ import {
 import type { RootRedux } from "@/store/store";
 import { useSelector } from "react-redux";
 import { KITCHEN } from "@/utils/users";
+import { KitchenEditNotices } from "@/components/OrderKitchen/KitchenEditNotices";
 import { OrderKitchen } from "@/components/OrderKitchen";
 
 import { OrdersStatusEnum } from "@/components/OrderKitchen/type";
@@ -188,6 +189,13 @@ const HomeOrderPage = () => {
             ))}
           </div>
         </div>
+        {type === KITCHEN && kitchenIdentity && (
+          <KitchenEditNotices
+            key={kitchenIdentity}
+            orders={orders}
+            kitchen={kitchenIdentity}
+          />
+        )}
       </ProtectPage>
     </FullScreen>
   );

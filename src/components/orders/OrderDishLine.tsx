@@ -1,3 +1,4 @@
+import { isValidReviewPrice } from "@/utils/orderReviewPrice";
 import type { IOrderSlice } from "@/store/slices/orders.slice";
 import { VariablePriceLabel } from "./DishReviewFields";
 import { currencyFormat } from "@/utils/formats";
@@ -22,6 +23,8 @@ export default function OrderDishLine({
   onCancel,
   onSave,
   lockQuantity,
+  lockName,
+  priceEditable,
 }: {
   dish: OrderDish;
   badge?: string;
@@ -31,21 +34,26 @@ export default function OrderDishLine({
   onCancel: () => void;
   onSave: React.Dispatch<DishChanges>;
   lockQuantity?: boolean;
+  lockName?: boolean;
+  priceEditable?: boolean;
 }) {
   const [name, setName] = useState(dish.name);
   const [quantity, setQuantity] = useState(String(dish.number ?? 0));
   const [price, setPrice] = useState(String(dish.price));
-  const [editablePrice] = useState(dish.isUniquePrice || dish.price === 0);
-  const number = Number(quantity);
-  const amount = Number(price);
+  const [legacyEditablePrice] = useState(
+    dish.isUniquePrice || dish.price === 0,
+  );
+  const editablePrice = priceEditable ?? legacyEditablePrice;
+  const number = lockQuantity ? dish.number ?? 0 : Number(quantity);
+  const title = lockName ? dish.name : name.trim();
+  const amount = editablePrice ? Number(price) : dish.price;
   const valid =
-    !!name.trim() &&
+    !!title &&
     quantity !== "" &&
     Number.isSafeInteger(number) &&
     number >= 0 &&
-    price !== "" &&
-    Number.isFinite(amount) &&
-    amount >= 0;
+    (!editablePrice || price !== "") &&
+    isValidReviewPrice(amount);
 
   return (
     <li className={orderPanel}>
@@ -53,7 +61,9 @@ export default function OrderDishLine({
         <div className='min-w-0'>
           <div className='flex flex-wrap items-center gap-2'>
             <h3 className='break-words font-semibold'>{dish.name}</h3>
-            {dish.isUniquePrice === true && <VariablePriceLabel />}
+            {(priceEditable ?? dish.isUniquePrice === true) && (
+              <VariablePriceLabel />
+            )}
           </div>
           <p className='text-sm text-slate-600'>
             {dish.number ?? 0} × {currencyFormat(dish.price)}
@@ -92,7 +102,7 @@ export default function OrderDishLine({
           className='mt-4 space-y-3 border-t border-slate-200 pt-4'
           onSubmit={(event) => {
             event.preventDefault();
-            if (valid) onSave({ name: name.trim(), number, price: amount });
+            if (valid) onSave({ name: title, number, price: amount });
           }}
         >
           <div className='grid gap-3 sm:grid-cols-3'>
@@ -100,6 +110,7 @@ export default function OrderDishLine({
               label='Nombre del platillo'
               size='small'
               value={name}
+              disabled={lockName}
               onChange={(event) => setName(event.target.value)}
               required
             />

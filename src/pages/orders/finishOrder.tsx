@@ -1,3 +1,4 @@
+import { canEditReviewPrice } from "@/utils/orderReviewPrice";
 import OrderReviewTour from "@/components/orders/OrderReviewTour";
 import DishBreakdownDialog from "@/components/orders/DishBreakdownDialog";
 import { orderSecondaryButton } from "@/components/orders/WaiterOrderLayout";
@@ -11,7 +12,11 @@ import type { IOrderSlice } from "@/store/slices/orders.slice";
 import { DEFAULT_TABLE_LLEVAR } from "@/utils/constants";
 import { currencyFormat } from "@/utils/formats";
 import { CHECKS } from "@/utils/users";
-import { ArrowBack, SendRounded } from "@mui/icons-material";
+import {
+  ArrowBack,
+  SendRounded,
+  ShoppingBagOutlined,
+} from "@mui/icons-material";
 import { TextField } from "@mui/material";
 import Head from "next/head";
 import Link from "next/link";
@@ -22,29 +27,38 @@ import type { Dispatch } from "react";
 function ReviewDish({
   dish,
   onPriceChange,
+  onNameChange,
   disabled,
 }: {
   dish: IOrderSlice["dishesDescription"][number];
   onPriceChange: Dispatch<number>;
+  onNameChange: Dispatch<string>;
   disabled: boolean;
 }) {
-  const [editablePrice] = useState(dish.isUniquePrice || dish.price === 0);
+  const editablePrice = canEditReviewPrice(dish);
   const [priceDraft, setPriceDraft] = useState(String(dish.price));
   const quantity = dish.number ?? 0;
 
   return (
     <li className='space-y-3 border-b border-slate-200 px-4 py-3 last:border-0'>
-      <div className='flex items-center justify-between gap-3'>
-        <div className='min-w-0'>
-          <div className='flex flex-wrap items-center gap-2'>
-            <p className='break-words font-semibold'>{dish.name}</p>
-            {dish.isUniquePrice === true && <VariablePriceLabel />}
-          </div>
+      <TextField
+        size='small'
+        label='Nombre del platillo'
+        value={dish.name}
+        disabled={disabled}
+        required
+        fullWidth
+        error={!dish.name.trim()}
+        onChange={(event) => onNameChange(event.target.value)}
+      />
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <div className='flex flex-wrap items-center gap-2'>
           <p className='text-sm text-slate-600'>
             {quantity} × {currencyFormat(dish.price)}
           </p>
+          {editablePrice && <VariablePriceLabel />}
         </div>
-        <p className='shrink-0 font-semibold tabular-nums'>
+        <p className='font-semibold tabular-nums'>
           {currencyFormat(quantity * dish.price)}
         </p>
       </div>
@@ -81,6 +95,7 @@ export default function FinishOrderPage() {
     handleChangeDiners,
     changeDish,
     reviewedDishes,
+    validDishNames,
     changeNotes,
     updateDishes,
     loading,
@@ -114,8 +129,22 @@ export default function FinishOrderPage() {
               id='order-review-tour-title'
               className='text-3xl font-semibold tracking-tight'
             >
-              Revisar orden
+              {takeout ? (
+                <span className='inline-flex items-center gap-3'>
+                  <ShoppingBagOutlined aria-hidden='true' />
+                  Para llevar
+                </span>
+              ) : tableNumber ? (
+                "Mesa"
+              ) : (
+                "Revisar orden"
+              )}
             </h1>
+            {tableNumber > 0 && !takeout && (
+              <p className='mt-1 text-4xl font-semibold tabular-nums'>
+                {tableNumber}
+              </p>
+            )}
           </header>
           {!tableNumber || !dishesDescription.length ? (
             <p className='rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-slate-600'>
@@ -133,10 +162,7 @@ export default function FinishOrderPage() {
                 data-review-tour='details'
                 className='space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6'
               >
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <h2 className='text-lg font-semibold'>
-                    {takeout ? "Para llevar" : `Mesa ${tableNumber}`}
-                  </h2>
+                <div className='flex justify-end'>
                   <Link
                     href='/orders/tableSelect'
                     className='text-sm font-semibold text-blue-dark underline'
@@ -207,9 +233,10 @@ export default function FinishOrderPage() {
                 <ul>
                   {reviewedDishes.map((dish, index) => (
                     <ReviewDish
-                      key={`${dish.uuid ?? "platillo"}-${dish.name}-${index}`}
+                      key={`${dish.uuid ?? "platillo"}-${index}`}
                       dish={dish}
                       disabled={loading}
+                      onNameChange={(name) => changeDish(index, { name })}
                       onPriceChange={(price) => changeDish(index, { price })}
                     />
                   ))}
@@ -229,7 +256,7 @@ export default function FinishOrderPage() {
                 </div>
                 <button
                   type='submit'
-                  disabled={loading || dishes <= 0}
+                  disabled={loading || dishes <= 0 || !validDishNames}
                   className='inline-flex min-h-[2.75rem] items-center gap-2 rounded-xl bg-blue-dark px-4 text-sm font-semibold text-white hover:bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-dark disabled:bg-slate-200 disabled:text-slate-600'
                 >
                   <SendRounded fontSize='small' />{" "}

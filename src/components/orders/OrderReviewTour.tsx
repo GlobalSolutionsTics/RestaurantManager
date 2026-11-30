@@ -1,7 +1,8 @@
+import { TourCookieButton } from "@/tour/TourCookieButton";
+import { useTourAutoStart } from "@/tour/useTourAutoStart";
 import type { RootRedux } from "@/store/store";
 import { HelpOutlineRounded } from "@mui/icons-material";
 import { TourProvider, useTour, type StepType } from "@reactour/tour";
-import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { orderPrimaryButton, orderSecondaryButton } from "./WaiterOrderLayout";
 
@@ -28,7 +29,7 @@ const steps: Record<"finish" | "addition", StepType[]> = {
     {
       selector: '[data-review-tour="dishes"]',
       content:
-        "Revisa los platillos seleccionados. Las unidades de precio variable aparecen por separado para que puedas capturar su precio.",
+        "Edita el nombre del platillo que recibirá cocina. Los platillos marcados con precio variable también permiten cambiar el precio unitario.",
     },
     breakdownStep,
     {
@@ -47,7 +48,7 @@ const steps: Record<"finish" | "addition", StepType[]> = {
     {
       selector: '[data-review-tour="dishes"]',
       content:
-        "Revisa los platillos que vas a añadir. Puedes editar cada unidad de precio variable por separado.",
+        "Revisa los platillos que vas a añadir. Puedes cambiar el precio unitario de los platillos marcados con precio variable.",
     },
     breakdownStep,
     {
@@ -66,34 +67,24 @@ function TourTrigger({
   disabled: boolean;
 }) {
   const { setIsOpen, setCurrentStep } = useTour();
-  const started = useRef("");
-
-  useEffect(() => {
-    if (!cookieName || disabled || started.current === cookieName) return;
-    started.current = cookieName;
-    const completed = document.cookie
-      .split(";")
-      .some((item) => item.trim() === `${cookieName}=1`);
-    if (completed) return;
-
+  function open() {
     setCurrentStep(0);
     setIsOpen(true);
-  }, [cookieName, disabled, setCurrentStep, setIsOpen]);
+  }
+  useTourAutoStart(cookieName, disabled, open);
 
   return (
-    <button
-      type='button'
+    <TourCookieButton
+      tour={cookieName}
+      action='reset'
       aria-label='Abrir tour de ayuda'
       title='Tour de ayuda'
       disabled={disabled}
       className={`${orderSecondaryButton} w-10 !px-0`}
-      onClick={() => {
-        setCurrentStep(0);
-        setIsOpen(true);
-      }}
+      onSuccess={open}
     >
       <HelpOutlineRounded fontSize='small' />
-    </button>
+    </TourCookieButton>
   );
 }
 
@@ -142,25 +133,22 @@ export default function OrderReviewTour({
       }
       nextButton={({ currentStep, stepsLength, setCurrentStep, setIsOpen }) => {
         const last = currentStep === stepsLength - 1;
-        return (
+        return last ? (
+          <TourCookieButton
+            tour={cookieName}
+            action='complete'
+            className={orderPrimaryButton}
+            onSuccess={() => setIsOpen(false)}
+          >
+            Finalizar tour
+          </TourCookieButton>
+        ) : (
           <button
             type='button'
             className={orderPrimaryButton}
-            onClick={() => {
-              if (!last) {
-                setCurrentStep(currentStep + 1);
-                return;
-              }
-
-              if (cookieName) {
-                document.cookie = `${cookieName}=1; Max-Age=31536000; Path=/; SameSite=Lax${
-                  window.location.protocol === "https:" ? "; Secure" : ""
-                }`;
-              }
-              setIsOpen(false);
-            }}
+            onClick={() => setCurrentStep(currentStep + 1)}
           >
-            {last ? "Finalizar tour" : "Siguiente"}
+            Siguiente
           </button>
         );
       }}

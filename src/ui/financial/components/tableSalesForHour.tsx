@@ -1,58 +1,40 @@
-import { currencyFormat, getFloat } from "@/utils/formats";
+import { currencyFormat } from "@/utils/formats";
 import { FinancialResponse, TableSalesHour } from "../type";
-import { useCallback, useEffect, useState } from "react";
 
 type Props = {
   list: FinancialResponse[];
 };
 
 export const TableSalesForHour = ({ list }: Props) => {
-  const [map, setMap] = useState<TableSalesHour[]>([]);
-
-  const initTable = useCallback(() => {
-    const listOfHours: TableSalesHour[] = [];
-    list.forEach((itm) => {
-      if (itm?.data?.length > 0) {
-        itm.data.map((order) => {
-          const index = listOfHours.findIndex(
-            (ls) => ls.hour === order.createAtHour,
-          );
-          const discount = getFloat(order.discount);
-          const propine = getFloat(order.propine);
-          const body = {
-            hour: order.createAtHour,
-            total: order.total + propine - discount,
-          };
-          if (index === -1) {
-            listOfHours.push(body);
-          } else {
-            listOfHours[index].total = listOfHours[index].total + body.total;
-          }
-        });
-      }
-    });
-    setMap(listOfHours);
-  }, [list]);
-  useEffect(() => {
-    initTable();
-  }, [list]);
+  const rows = new Map<string, TableSalesHour>();
+  for (const { data } of list) {
+    for (const order of data) {
+      if (!order.payment) continue;
+      const hour = order.createAtHour;
+      const row = rows.get(hour) ?? { hour, total: 0 };
+      row.total += order.payment.total;
+      rows.set(hour, row);
+    }
+  }
+  const sales = Array.from(rows.values()).sort((a, b) =>
+    (a.hour || "24").localeCompare(b.hour || "24"),
+  );
 
   return (
-    <div className='w-full'>
-      <div className='w-full flex flex-row bg-enabled-dark p-2'>
+    <section className='min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm text-sm'>
+      <h2 className='border-b border-slate-200 px-4 py-3 text-base font-semibold'>
         Ventas por hora del día
+      </h2>
+      <div className='flex flex-col [&>*:nth-child(even)]:bg-slate-50 overflow-y-auto max-h-[400px]'>
+        {sales.map((itm) => (
+          <div key={itm.hour} className='w-full flex flex-row p-2'>
+            <div className='basis-1/2'>
+              {itm.hour ? `${itm.hour}:00` : "Sin hora"}
+            </div>
+            <div className='basis-1/2'>{currencyFormat(itm.total)}</div>
+          </div>
+        ))}
       </div>
-      <div className='flex flex-col [&>*]:bg-enabled [&>*:nth-child(odd)]:!bg-blue-dark [&>*:nth-child(odd)]:!text-white overflow-y-auto max-h-[400px]'>
-        {map.length > 0 &&
-          map
-            .sort((a, b) => parseInt(a.hour) - parseInt(b.hour))
-            .map((itm) => (
-              <div key={itm.hour} className='w-full flex flex-row p-2'>
-                <div className='basis-1/2'>{parseInt(itm.hour) + 6}</div>
-                <div className='basis-1/2'>{currencyFormat(itm.total)}</div>
-              </div>
-            ))}
-      </div>
-    </div>
+    </section>
   );
 };

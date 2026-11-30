@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { act, renderHook } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
+import type { Dispatch, PropsWithChildren } from "react";
 import { Provider } from "react-redux";
 import { useFinishOrder } from "@/hooks/Wainters/useFinishOrder";
 import orderCreate, {
@@ -22,7 +22,7 @@ jest.mock("@/utils/formats", () => ({
 }));
 jest.mock("sweetalert2-react-content", () => () => ({ fire: jest.fn() }));
 
-it("sends once per click sequence, reuses the key on retry, and resets it for a new order", async () => {
+it("[OK] sends once per click sequence, enforces editable prices, and reuses the key on retry", async () => {
   const db = configureStore({
     reducer: { orderCreate, user: () => ({ uuid: "mesero" }) },
   });
@@ -34,10 +34,23 @@ it("sends once per click sequence, reuses the key on retry, and resets it for a 
     price: 20,
     isUniquePrice: true,
   };
-  db.dispatch(setCreateDishSelection([{ ...dish, number: 2 }]));
+  const fixedZeroPrice = { ...dish, uuid: "sample", price: 0, number: 1 };
+  const editableDish = {
+    ...dish,
+    uuid: "special",
+    isUniquePrice: false,
+    number: 1,
+  };
+  db.dispatch(
+    setCreateDishSelection([
+      { ...dish, number: 2 },
+      fixedZeroPrice,
+      editableDish,
+    ]),
+  );
   sessionStorage.setItem(TOKEN_ID, "token-de-prueba");
   const originalFetch = global.fetch;
-  let failFirstRequest!: (reason: Error) => void;
+  let failFirstRequest!: Dispatch<Error>;
   const fetchMock = jest
     .fn()
     .mockImplementationOnce(
@@ -60,6 +73,12 @@ it("sends once per click sequence, reuses the key on retry, and resets it for a 
 
     act(() => result.current.changeNotes(" Sin cebolla "));
     act(() => result.current.changeDish(1, { price: 30 }));
+    act(() => result.current.changeDish(2, { price: 10 }));
+    expect(result.current.reviewedDishes.map(({ price }) => price)).toEqual([
+      20, 20, 0, 20,
+    ]);
+
+    act(() => result.current.changeDish(3, { price: 40 }));
     await act(async () => {
       const first = result.current.handleSendOrder();
       await result.current.handleSendOrder();
@@ -80,7 +99,9 @@ it("sends once per click sequence, reuses the key on retry, and resets it for a 
       JSON.parse(fetchMock.mock.calls[1][1].body).dishesDescription,
     ).toEqual([
       { ...dish, number: 1 },
-      { ...dish, number: 1, price: 30 },
+      { ...dish, number: 1 },
+      fixedZeroPrice,
+      { ...editableDish, price: 40 },
     ]);
     expect(db.getState().orderCreate.id).toBe("uuid-confirmado");
 

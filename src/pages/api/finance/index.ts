@@ -1,27 +1,28 @@
-import { NextApiRequest, NextApiResponse } from "next";
-import { getOrdersByDate } from "./controllers/getOrders";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { getOrdersByDate } from "@/mvvm/finance/financeController";
+import { generateDates, parseReportDate } from "@/mvvm/finance/financeAdapter";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+  let body;
+  try {
+    body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+  } catch {
+    return res.status(400).send({ error: true });
+  }
 
-  if (body.init && body.end) {
-    const init = body.init;
-    const end = body.end;
-    console.log("INIT-END:", init, end);
-    const initalDate = new Date(init as string);
-    initalDate.setHours(6, 0, 0, 0);
-    const endDate = new Date(end as string);
-    endDate.setHours(23, 0, 0, 0);
-    console.log("INIT:", initalDate);
-    console.log("FINISH:", endDate);
-    const orders2 = await getOrdersByDate(initalDate, endDate);
-    if (orders2?.length && orders2.length > 0) {
-      res.status(200).send({ data: orders2, error: false });
-    } else {
-      res.status(200).send({ data: [], error: false });
-    }
-  } else {
-    res.status(400).send({ data: [], error: true });
+  const start = parseReportDate(body?.init);
+  const end = parseReportDate(body?.end);
+  if (!start || !end || start.isAfter(end)) {
+    return res.status(400).send({ error: true });
+  }
+
+  try {
+    const data = await getOrdersByDate(generateDates(start, end));
+    return res.status(200).send({ data, error: false });
+  } catch (error) {
+    console.error("Error al consultar contabilidad", error);
+    return res.status(500).send({ error: true });
   }
 };
+
 export default handler;

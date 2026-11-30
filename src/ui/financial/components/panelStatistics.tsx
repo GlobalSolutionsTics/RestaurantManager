@@ -1,6 +1,5 @@
-import { currencyFormat, getFloat } from "@/utils/formats";
+import { currencyFormat } from "@/utils/formats";
 import { FinancialResponse } from "../type";
-import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_TABLE_LLEVAR } from "@/utils/constants";
 
 type Props = {
@@ -8,88 +7,64 @@ type Props = {
 };
 
 const PanelStatisticsFinancial = ({ list }: Props) => {
-  const [total, setTotal] = useState(0);
-  const [totalDiscount, setTotalDiscount] = useState(0);
-  const [totalTravel, setTotalTravel] = useState(0);
-  const [tablesAttended, setTablesAttended] = useState(0);
-  const [dishesAttended, setDishesAttended] = useState(0);
-  const [averageTab, setAverageTab] = useState(0);
-  const [averageDishesTable, setAverageDishesTable] = useState(0);
-  const [salesForTravel, setSalesForTravel] = useState(0);
-  const [totalPropine, setTotalPropine] = useState(0);
+  let total = 0;
+  let totalDiscount = 0;
+  let totalPropine = 0;
+  let totalTravel = 0;
+  let tablesAttended = 0;
+  let dinersAttended = 0;
+  let dinersInHouse = 0;
+  let tablesWithDiners = 0;
+  let dishesAttended = 0;
+  let dishesInHouse = 0;
+  let salesForTravel = 0;
+  let inHouseSales = 0;
+  let paidInHouseOrders = 0;
 
-  const getTotal = () => {
-    let totalList = 0;
-    let totalDiscount = 0;
-    let tablesAttended = 0;
-    let toTravel = 0;
-    let totalDishesAttended = 0;
-    let totalSalesForTravel = 0;
-    let totalDishesAttendedInTable = 0;
-    let totalSalesAttendedInTable = 0;
-    let totalPropineStadistic = 0;
-    list.map((itm) => {
-      if (itm?.data?.length > 0) {
-        itm.data.map((order) => {
-          const discount = getFloat(order.discount);
-          const propine = getFloat(order.propine);
-          const realTotal = order.total + propine - discount;
-
-          order.tableNumber !== DEFAULT_TABLE_LLEVAR
-            ? tablesAttended++
-            : toTravel++;
-
-          //Obtener platillos atendidos
-          order.dishesDescription.map((dish) => {
-            if (dish.number !== 0) totalDishesAttended++;
-          });
-          order.dishesDescription.map((dish) => {
-            const isInHouse =
-              dish.number !== 0 && order.tableNumber !== DEFAULT_TABLE_LLEVAR;
-            if (isInHouse) {
-              totalDishesAttendedInTable++;
-            }
-          });
-
-          if (order.tableNumber !== DEFAULT_TABLE_LLEVAR)
-            totalSalesAttendedInTable += realTotal;
-
-          if (order.tableNumber === DEFAULT_TABLE_LLEVAR)
-            totalSalesForTravel += realTotal;
-
-          totalDiscount += discount;
-          totalList += realTotal;
-          totalPropineStadistic += propine;
-        });
+  for (const { data } of list) {
+    for (const order of data) {
+      const units = order.dishesDescription.reduce(
+        (sum, dish) => sum + dish.number,
+        0,
+      );
+      dishesAttended += units;
+      dinersAttended += order.diners ?? 0;
+      if (order.tableNumber === DEFAULT_TABLE_LLEVAR) {
+        totalTravel++;
+        salesForTravel += order.payment?.total ?? 0;
+      } else {
+        tablesAttended++;
+        if (order.diners !== null) {
+          tablesWithDiners++;
+          dinersInHouse += order.diners;
+        }
+        dishesInHouse += units;
+        if (order.payment) {
+          paidInHouseOrders++;
+          inHouseSales += order.payment.total;
+        }
       }
-    });
-    setTotalDiscount(totalDiscount);
-    setTotal(totalList);
-    setTablesAttended(tablesAttended);
-    setTotalTravel(toTravel);
-    setDishesAttended(totalDishesAttended);
-    setSalesForTravel(totalSalesForTravel);
-    setAverageDishesTable(
-      Math.round(totalDishesAttendedInTable / tablesAttended),
-    );
-    setAverageTab(Math.floor(totalSalesAttendedInTable / tablesAttended));
-    setTotalPropine(totalPropineStadistic);
-  };
+      if (order.payment) {
+        total += order.payment.total;
+        totalDiscount += order.payment.discount;
+        totalPropine += order.payment.propina;
+      }
+    }
+  }
 
-  const init = useCallback(() => {
-    getTotal();
-  }, [list]);
+  const averageDishesTable = tablesAttended
+    ? Math.round(dishesInHouse / tablesAttended)
+    : 0;
+  const averageTab = paidInHouseOrders ? inHouseSales / paidInHouseOrders : 0;
 
-  useEffect(() => {
-    init();
-  }, [list]);
+  const averageDiners = tablesWithDiners ? dinersInHouse / tablesWithDiners : 0;
 
   return (
-    <div className='flex flex-col'>
-      <div className='!bg-blue-dark !text-white p-2'>
-        Estadisticas del periodo
-      </div>
-      <div className='bg-enabled-light grid grid-cols-3 gap-3 px-2 py-1 rounded-lg text-[0.85rem]'>
+    <section className='min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm'>
+      <h2 className='border-b border-slate-200 px-4 py-3 text-base font-semibold'>
+        Estadísticas del periodo
+      </h2>
+      <div className='grid gap-3 p-4 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-3'>
         <p>Total vendido: {currencyFormat(total)}</p>
         <p>Total de descuentos aplicados: {currencyFormat(totalDiscount)}</p>
         <p>Total de platillos expedidos: {dishesAttended}</p>
@@ -97,12 +72,15 @@ const PanelStatisticsFinancial = ({ list }: Props) => {
         <p>Venta promedio por mesa: {currencyFormat(averageTab)}</p>
         <p>Platillos promedio por mesa: {averageDishesTable}</p>
         <p>Mesas atendidas: {tablesAttended}</p>
+        <p>Comensales atendidos: {dinersAttended}</p>
         <p>
-          Ventas por delivary (para llevar): {currencyFormat(salesForTravel)}
+          Comensales promedio por mesa:{" "}
+          {averageDiners.toLocaleString("es-MX", { maximumFractionDigits: 2 })}
         </p>
+        <p>Ventas por pedidos para llevar: {currencyFormat(salesForTravel)}</p>
         <p>Pedidos para llevar: {totalTravel}</p>
       </div>
-    </div>
+    </section>
   );
 };
 

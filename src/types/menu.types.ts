@@ -34,7 +34,10 @@ enum EButtonActives {
 }
 
 export type TResponseOrders = Partial<
-  Pick<TOrder, "diners" | "dinersDivisionTotal" | "notes">
+  Pick<
+    TOrder,
+    "diners" | "dinersDivisionTotal" | "notes" | "kitchenEditNotices"
+  >
 > & {
   name: string;
   dishes: number;

@@ -4,6 +4,7 @@ import { validate as validateUuid } from "uuid";
 import { SEED_OF_JWT } from "@/pages/api/auth/controller/users";
 import { HttpMethodsEnum } from "@/enums/http.enum";
 import type { EditDishesRequest } from "@/pages/api/types/Order/order.type";
+import { isValidReviewPrice } from "@/utils/orderReviewPrice";
 import { updateDishesAndNumber } from "../../controllers/updateOrder";
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
@@ -36,7 +37,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
     dishes.some(
       (dish) =>
         typeof dish?.name !== "string" ||
-        !Number.isFinite(dish.price) ||
+        !dish.name.trim() ||
+        !isValidReviewPrice(dish.price) ||
         !Number.isInteger(dish.number) ||
         (dish.number ?? 0) < 0,
     ) ||
@@ -55,12 +57,10 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const applied = await updateDishesAndNumber(orderId, modifications);
     if (!applied) {
-      return res
-        .status(409)
-        .send({
-          error: true,
-          message: "El pedido no existe o cambió desde que se abrió",
-        });
+      return res.status(409).send({
+        error: true,
+        message: "El pedido no existe o cambió desde que se abrió",
+      });
     }
     return res
       .status(200)

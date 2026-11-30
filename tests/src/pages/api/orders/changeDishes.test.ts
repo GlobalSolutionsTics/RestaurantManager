@@ -116,23 +116,32 @@ it.each([add, edit])(
   },
 );
 
-it("edits only the selected line when the same menu dish appears twice", async () => {
-  const readyDish = { ...dish, status: OrdersDishesStatus.READY };
-  const originalDishes = [readyDish, dish];
-  orders.get(first)!.dishesDescription = originalDishes;
-  const result = request(edit, first, {
-    orderUUID: first,
-    originalDishes,
-    dishesDescription: [readyDish, { ...dish, number: 4 }],
-  });
-  await result.response;
-  expect(result.status).toHaveBeenCalledWith(200);
-  expect(orders.get(first)?.dishesDescription).toEqual([
-    readyDish,
-    { ...dish, number: 4 },
-  ]);
-  expect(orders.get(second)?.dishesDescription[0].name).toBe("Otro taco");
-});
+it.each([StatusEnum.SEND, StatusEnum.EDITED])(
+  "[OK] edits only the selected pending line in %s",
+  async (status) => {
+    const readyDish = { ...dish, status: OrdersDishesStatus.READY };
+    const originalDishes = [readyDish, dish];
+    orders.set(first, {
+      uuid: first,
+      status,
+      dishesDescription: originalDishes,
+    });
+    const result = request(edit, first, {
+      orderUUID: first,
+      originalDishes,
+      dishesDescription: [readyDish, { ...dish, number: 4 }],
+    });
+    await result.response;
+    expect(result.status).toHaveBeenCalledWith(200);
+    expect(orders.get(first)?.dishesDescription).toEqual([
+      readyDish,
+      { ...dish, number: 4 },
+    ]);
+    expect(orders.get(first)?.status).toBe(StatusEnum.EDITED);
+    expect(orders.get(first)).not.toHaveProperty("kitchenEditNotices");
+    expect(orders.get(second)?.dishesDescription[0].name).toBe("Otro taco");
+  },
+);
 
 it("rejects an edit opened before another addition was confirmed", async () => {
   const addition = request(add, first, {
@@ -212,3 +221,102 @@ it("appends an addition note to the order once across retries", async () => {
   expect(order?.notes).toBe("Sin cebolla\nSalsa aparte");
   expect(order?.dishesDescription[1]).not.toHaveProperty("notes");
 });
+
+it.each([
+  StatusEnum.SEND,
+  StatusEnum.EDITED,
+  StatusEnum.IN_PROGRESS,
+  StatusEnum.ORDER_READY,
+])(
+  "[OK] changes an editable price without changing status or notifying kitchen (%s)",
+  async (status) => {
+    const variable = {
+      ...dish,
+      isUniquePrice: false,
+      status: OrdersDishesStatus.IN_PREPARATION,
+    };
+    orders.set(first, { uuid: first, status, dishesDescription: [variable] });
+    const result = request(edit, first, {
+      orderUUID: first,
+      originalDishes: [variable],
+      dishesDescription: [{ ...variable, price: 35 }],
+    });
+    await result.response;
+    expect(result.status).toHaveBeenCalledWith(200);
+    expect(orders.get(first)).toMatchObject({
+      status,
+      dishesDescription: [{ ...variable, price: 35 }],
+    });
+    expect(orders.get(first)).not.toHaveProperty("kitchenEditNotices");
+  },
+);
+
+it("[OK] requires acknowledgment and notifies only the assigned kitchen once", async () => {
+  const pending = {
+    ...dish,
+    kitchenType: "barra",
+    status: OrdersDishesStatus.SENT,
+  };
+  orders.set(first, {
+    uuid: first,
+    status: StatusEnum.IN_PROGRESS,
+    dishesDescription: [pending],
+  });
+  const modifications = {
+    orderUUID: first,
+    originalDishes: [pending],
+    dishesDescription: [{ ...pending, name: "Nuevo nombre", number: 0 }],
+  };
+  const denied = request(edit, first, modifications);
+  await denied.response;
+  expect(denied.status).toHaveBeenCalledWith(409);
+  expect(orders.get(first)?.dishesDescription).toEqual([pending]);
+
+  const confirmed = { ...modifications, confirmedKitchenChange: true };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = request(edit, first, confirmed);
+    await result.response;
+    expect(result.status).toHaveBeenCalledWith(200);
+  }
+  expect(orders.get(first)).toMatchObject({
+    status: StatusEnum.EDITED,
+    dishesDescription: modifications.dishesDescription,
+    kitchenEditNotices: expect.any(Object),
+  });
+  const edited = orders.get(first) as Order & {
+    kitchenEditNotices: Record<string, unknown>;
+  };
+  expect(Object.values(edited.kitchenEditNotices)).toEqual([
+    { kitchens: ["barra"] },
+  ]);
+});
+
+it.each([
+  [StatusEnum.CLOSED, OrdersDishesStatus.SENT, false, { price: 35 }],
+  [StatusEnum.CANCELED, OrdersDishesStatus.SENT, false, { price: 35 }],
+  [
+    StatusEnum.IN_PROGRESS,
+    OrdersDishesStatus.IN_PREPARATION,
+    false,
+    { name: "Otro" },
+  ],
+  [StatusEnum.ORDER_READY, OrdersDishesStatus.READY, false, { number: 2 }],
+  [StatusEnum.IN_PROGRESS, OrdersDishesStatus.SENT, true, { price: 35 }],
+  [StatusEnum.ORDER_READY, OrdersDishesStatus.READY, true, { price: 35 }],
+] as const)(
+  "[ERROR] rejects prohibited changes in %s (%s)",
+  async (status, dishStatus, isUniquePrice, changes) => {
+    const original = { ...dish, status: dishStatus, isUniquePrice };
+    const order = { uuid: first, status, dishesDescription: [original] };
+    orders.set(first, order);
+    const result = request(edit, first, {
+      orderUUID: first,
+      originalDishes: [original],
+      dishesDescription: [{ ...original, ...changes }],
+      confirmedKitchenChange: true,
+    });
+    await result.response;
+    expect(result.status).toHaveBeenCalledWith(409);
+    expect(orders.get(first)).toEqual(order);
+  },
+);

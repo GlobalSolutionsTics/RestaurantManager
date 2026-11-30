@@ -1,6 +1,5 @@
 import OrderDishLine from "@/components/orders/OrderDishLine";
 import WaiterOrderLayout, {
-  canModifyOrder,
   orderPanel,
   orderPrimaryButton,
   orderSecondaryButton,
@@ -12,6 +11,12 @@ import type { RootRedux } from "@/store/store";
 import { currencyFormat } from "@/utils/formats";
 import { isDishFinished, isDishSent } from "@/utils/kitchenOrder";
 import { TOKEN_ID } from "@/utils/strings";
+import { StatusEnum } from "@/enums/states.enum";
+import {
+  getOrderDishChanges,
+  getOrderDishEditPermissions,
+} from "@/utils/orderEditRules";
+import { Dialog, DialogActions, DialogTitle } from "@mui/material";
 import { SaveOutlined } from "@mui/icons-material";
 import { useRouter } from "next/router";
 import { useRef, useState } from "react";
@@ -27,23 +32,25 @@ function EditOrder({ orderId }: { orderId: string }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [updated, setUpdated] = useState<DishesWithOrder[]>();
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const original = order?.dishesDescription ?? [];
   const dishes = updated ?? original;
-  const modifiable = !!order && canModifyOrder(order);
-  const canEditDishes =
-    modifiable && original.some((dish) => isDishSent(dish.status));
-  const hasChanges = dishes.some((dish, index) => {
-    const previous = original[index];
-    return (
-      previous &&
-      (dish.name !== previous.name ||
-        dish.number !== previous.number ||
-        dish.price !== previous.price)
-    );
-  });
+  const permissions = original.map((dish) =>
+    getOrderDishEditPermissions(order?.status ?? "", dish),
+  );
+  const canEditDishes = permissions.some(
+    ({ details, price }) => details || price,
+  );
+  const changes = original.map((dish, index) =>
+    getOrderDishChanges(dish, dishes[index]),
+  );
+  const hasChanges = changes.some(({ details, price }) => details || price);
+  const confirmKitchenChange =
+    order?.status === StatusEnum.IN_PROGRESS &&
+    changes.some(({ details }) => details);
   const total = dishes.reduce((sum, dish) => sum + dish.price * dish.number, 0);
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (
       !order ||
       !canEditDishes ||
@@ -53,6 +60,11 @@ function EditOrder({ orderId }: { orderId: string }) {
       editing !== null
     )
       return;
+    if (confirmKitchenChange && !confirmed) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     const token = sessionStorage.getItem(TOKEN_ID);
     if (!token) {
       setError("Inicia sesión para guardar los cambios.");
@@ -67,6 +79,7 @@ function EditOrder({ orderId }: { orderId: string }) {
           dishesDescription: dishes,
           orderUUID: orderId,
           originalDishes: original,
+          ...(confirmKitchenChange && { confirmedKitchenChange: true }),
         },
         waiter,
       });
@@ -105,11 +118,12 @@ function EditOrder({ orderId }: { orderId: string }) {
         <>
           <p className={`${orderPanel} text-sm text-slate-700`}>
             {canEditDishes
-              ? "Puedes modificar los platillos pendientes."
-              : "No hay platillos pendientes que se puedan editar."}
+              ? "Puedes editar los campos habilitados de cada platillo."
+              : "Esta orden no tiene campos que se puedan editar."}
           </p>
           <ul className='space-y-3' aria-label='Platillos de la orden'>
             {dishes.map((dish, index) => {
+              const { details, price } = permissions[index];
               const pending = isDishSent(original[index]?.status);
               const badge = pending
                 ? "Pendiente"
@@ -121,9 +135,10 @@ function EditOrder({ orderId }: { orderId: string }) {
                   key={`${dish.uuid ?? "platillo"}-${index}`}
                   dish={dish}
                   badge={badge}
-                  editable={
-                    modifiable && pending && !saving && editing === null
-                  }
+                  editable={(details || price) && !saving && editing === null}
+                  lockName={!details}
+                  lockQuantity={!details}
+                  priceEditable={price}
                   editing={editing === index}
                   onEdit={() => setEditing(index)}
                   onCancel={() => setEditing(null)}
@@ -167,7 +182,7 @@ function EditOrder({ orderId }: { orderId: string }) {
               disabled={
                 !hasChanges || !canEditDishes || saving || editing !== null
               }
-              onClick={save}
+              onClick={() => void save()}
             >
               <SaveOutlined fontSize='small' />{" "}
               {saving ? "Guardando…" : "Guardar cambios"}
@@ -175,6 +190,31 @@ function EditOrder({ orderId }: { orderId: string }) {
           </div>
         </>
       )}
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        aria-labelledby='confirm-kitchen-edit'
+      >
+        <DialogTitle id='confirm-kitchen-edit'>
+          Avisa a cocina sobre este cambio ya que la orden está iniciada
+        </DialogTitle>
+        <DialogActions>
+          <button
+            type='button'
+            className={orderSecondaryButton}
+            onClick={() => setConfirming(false)}
+          >
+            Cancelar
+          </button>
+          <button
+            type='button'
+            className={orderPrimaryButton}
+            onClick={() => void save(true)}
+          >
+            Aceptar
+          </button>
+        </DialogActions>
+      </Dialog>
     </WaiterOrderLayout>
   );
 }

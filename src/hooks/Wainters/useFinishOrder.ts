@@ -1,3 +1,7 @@
+import {
+  canEditReviewPrice,
+  isValidReviewPrice,
+} from "@/utils/orderReviewPrice";
 import { createOrder } from "@/services/order";
 import {
   setCreateDishSelection,
@@ -35,10 +39,14 @@ export const useFinishOrder = () => {
   const reviewedDishes = separateVariablePriceUnits(
     orderStore.dishesDescription,
   );
-  const changeDish = (index: number, changes: { price: number }) => {
+  const changeDish = (
+    index: number,
+    changes: Partial<{ name: string; price: number }>,
+  ) => {
     if (
       changes.price !== undefined &&
-      (!Number.isFinite(changes.price) || changes.price < 0)
+      (!canEditReviewPrice(reviewedDishes[index]) ||
+        !isValidReviewPrice(changes.price))
     )
       return;
     dispatch(
@@ -66,8 +74,9 @@ export const useFinishOrder = () => {
     }
   };
 
+  const validDishNames = reviewedDishes.every((dish) => dish.name.trim());
   const handleSendOrder = async () => {
-    if (sending.current) return;
+    if (sending.current || !validDishNames) return;
     sending.current = true;
     setLoading(true);
 
@@ -86,7 +95,9 @@ export const useFinishOrder = () => {
         name: nameOrder,
         dishes: orderStore.dishes,
         tableNumber: orderStore.tableNumber,
-        dishesDescription: reviewedDishes.map(trimDishNote),
+        dishesDescription: reviewedDishes.map((dish) =>
+          trimDishNote({ ...dish, name: dish.name.trim() }),
+        ),
         waiter: userStore.uuid,
         ...(diners !== "" && { diners }),
         ...(orderStore.notes?.trim() && { notes: orderStore.notes.trim() }),
@@ -118,6 +129,7 @@ export const useFinishOrder = () => {
     diners,
     changeDish,
     reviewedDishes,
+    validDishNames,
     changeNotes: (notes: string) => dispatch(setCreateOrderNotes(notes)),
     updateDishes: (dishes: typeof reviewedDishes) =>
       dispatch(setCreateDishSelection(dishes)),

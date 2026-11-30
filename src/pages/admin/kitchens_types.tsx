@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import {
   createKitchen,
   deleteKitchen,
@@ -127,27 +128,21 @@ export default function KitchenTypesPage() {
         <MenuAdmin router={router} basePath={router.pathname} />
         <main className='min-w-0 flex-1 px-3 py-5 text-slate-900 sm:px-8 lg:py-10'>
           <div className='mx-auto max-w-6xl space-y-6'>
-            <header className='flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-slate-900 to-blue-dark p-5 text-white shadow-sm sm:p-8'>
-              <div className='flex items-center gap-4'>
-                <span
-                  className='grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15'
-                  aria-hidden='true'
-                >
-                  <OutdoorGrillOutlined />
-                </span>
-                <h1 className='text-3xl font-semibold tracking-tight sm:text-4xl'>
-                  Cocinas
-                </h1>
-              </div>
-              {!isLoading && !loadError && (
-                <p className='rounded-full bg-white/15 px-3 py-1 text-sm font-medium'>
-                  {kitchens.length}{" "}
-                  {kitchens.length === 1
-                    ? "cocina registrada"
-                    : "cocinas registradas"}
-                </p>
-              )}
-            </header>
+            <PageHeader
+              title='Cocinas'
+              icon={<OutdoorGrillOutlined />}
+              actions={
+                !isLoading &&
+                !loadError && (
+                  <p className='rounded-full bg-white/15 px-3 py-1 text-sm font-medium'>
+                    {kitchens.length}{" "}
+                    {kitchens.length === 1
+                      ? "cocina registrada"
+                      : "cocinas registradas"}
+                  </p>
+                )
+              }
+            />
 
             <section
               className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6'

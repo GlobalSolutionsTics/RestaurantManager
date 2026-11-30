@@ -1,4 +1,4 @@
-import { DbFormatDate } from "@/pages/api/finance/types";
+import type { DbFormatDate } from "@/mvvm/finance/domain";
 import { TMenuResponse } from "@/types/menu.types";
 import dayjs from "@lib/dayjs";
 

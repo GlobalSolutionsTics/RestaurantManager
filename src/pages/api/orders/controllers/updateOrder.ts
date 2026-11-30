@@ -2,7 +2,11 @@ import { Payment } from "@/components/admin/paymentForm/types";
 import { OrdersDishesStatus } from "@/enums/orders.enum";
 import { StatusApplicationEnum, StatusEnum } from "@/enums/states.enum";
 import { TResponseOrders } from "@/types/menu.types";
-import { isDishSent } from "@/utils/kitchenOrder";
+import {
+  getOrderDishChanges,
+  getOrderDishEditPermissions,
+} from "@/utils/orderEditRules";
+import { randomUUID } from "node:crypto";
 import { getActualDateDB } from "@/utils/formats";
 import { firestore, realtimeDB } from "@firebase/config";
 import { DB_ORDERS_APPLICATION, RT_ORDER_TABLE_NAME } from "@models/names";
@@ -128,46 +132,76 @@ export const changeStatusRequestEditionForOrderId = async (
 
 export const updateDishesAndNumber = async (
   orderId: string,
-  { originalDishes, dishesDescription }: EditDishesRequest["modifications"],
+  {
+    originalDishes,
+    dishesDescription,
+    confirmedKitchenChange,
+  }: EditDishesRequest["modifications"],
 ) => {
   await signInAnonymously(getAuth());
   const orderRef = ref(realtimeDB, `${dailyOrdersPath()}/${orderId}`);
   const timestamp = new Date().toString();
+  const noticeId = randomUUID();
   let applied = false;
 
   const result = await runTransaction(
     orderRef,
     (order: TResponseOrders | null) => {
       applied = false;
-      if (!order || order.uuid !== orderId) return order;
+      if (
+        !order ||
+        order.uuid !== orderId ||
+        order.status === StatusEnum.CLOSED ||
+        order.status === StatusEnum.CANCELED
+      )
+        return order;
 
       const currentDishes = order.dishesDescription ?? [];
-      // Apply field edits to their original lines and keep dish identity and status.
-      const editedDishes = originalDishes.map((dish, index) => {
-        if (!isDishSent(dish.status)) return dish;
+      const edits = originalDishes.map((dish, index) => {
         const { name, number, price } = dishesDescription[index];
-        return { ...dish, name, number, price };
+        return { ...dish, name, number: number ?? dish.number, price };
       });
-      if (isDeepStrictEqual(currentDishes, editedDishes)) {
+      if (isDeepStrictEqual(currentDishes, edits)) {
         applied = true;
         return order;
       }
-      if (
-        order.status === StatusEnum.CLOSED ||
-        order.status === StatusEnum.CANCELED ||
-        !isDeepStrictEqual(currentDishes, originalDishes)
-      )
-        return order;
+      if (!isDeepStrictEqual(currentDishes, originalDishes)) return order;
+
+      const kitchens = new Set<string>();
+      let detailsChanged = false;
+      for (let index = 0; index < currentDishes.length; index++) {
+        const dish = currentDishes[index];
+        const changes = getOrderDishChanges(dish, edits[index]);
+        const allowed = getOrderDishEditPermissions(order.status, dish);
+        if (
+          (changes.price && !allowed.price) ||
+          (changes.details && !allowed.details)
+        )
+          return order;
+        if (changes.details) {
+          detailsChanged = true;
+          kitchens.add(dish.kitchenType || dish.preparingKitchen || "");
+        }
+      }
+      const notifyKitchen =
+        detailsChanged && order.status === StatusEnum.IN_PROGRESS;
+      if (notifyKitchen && confirmedKitchenChange !== true) return order;
 
       applied = true;
       return {
         ...order,
-        dishesDescription: editedDishes,
-        dishes: editedDishes.reduce(
+        dishesDescription: edits,
+        dishes: edits.reduce(
           (total, dish) => total + (Number(dish.number) || 0),
           0,
         ),
-        status: StatusEnum.EDITED,
+        status: detailsChanged ? StatusEnum.EDITED : order.status,
+        ...(notifyKitchen && {
+          kitchenEditNotices: {
+            ...order.kitchenEditNotices,
+            [noticeId]: { kitchens: Array.from(kitchens) },
+          },
+        }),
         updateAt: timestamp,
       };
     },

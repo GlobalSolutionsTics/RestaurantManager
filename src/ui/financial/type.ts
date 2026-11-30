@@ -1,36 +1,39 @@
-type DishDescription = {
-  image: string;
-  isUniquePrice: boolean;
+export type FinancialDish = {
+  id: string;
   name: string;
-  number: number | string;
+  number: number;
   price: number;
-  status: string;
-  type: string;
-  uuid: string;
+};
+
+export type FinancialPayment = {
+  subtotal: number;
+  total: number;
+  discount: number;
+  propina: number;
+  cortesia: number;
+  received: number;
+  change: number;
+  methods: { label: string; amount?: number }[];
+};
+
+export type FinancialDinerDivision = {
+  diner: number;
+  dishes: FinancialDish[];
+  total: number;
 };
 
 export type Order = {
-  creatAt: string;
-  discount: string;
-  dishes: number;
-  dishesDescription: DishDescription[];
-  name: string;
-  orderId: number;
-  payWith: string;
-  paymentType: string;
-  propine: string;
-  status: string;
-  tableNumber: number;
-  updateAt: string;
   uuid: string;
+  tableNumber: number;
   waiter: string;
+  diners: number | null;
+  dinersDivisionTotal: FinancialDinerDivision[];
+  dishesDescription: FinancialDish[];
   createdAtTmp: string;
   createAtHour: string;
   createAtDay: number;
   createdAtFullTm: string;
-  createAtTime: number;
-  total: number;
-  shift: number;
+  payment: FinancialPayment | null;
 };
 
 export type FinancialResponse = {
@@ -61,4 +64,10 @@ export type TableWaiter = {
   name: string;
   total: number;
   propine: number;
+};
+
+export type TicketModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
 };
