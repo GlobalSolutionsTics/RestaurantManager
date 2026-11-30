@@ -71,7 +71,20 @@ export const usePaymentForm = (total: number, paymentInfo?: Payment) => {
       total_payed: TOTAL_PAGADO,
     };
     return payment;
-  }, [values]);
+  }, [
+    CAMBIO,
+    cortesia,
+    discount,
+    efective,
+    IS_PAYMENT_INCOMPLETE,
+    propina,
+    tdc,
+    tdd,
+    total,
+    TOTAL_NOTFORMAT,
+    TOTAL_PAGADO,
+    vales,
+  ]);
 
   return {
     handleChangeFrom: handleChange,

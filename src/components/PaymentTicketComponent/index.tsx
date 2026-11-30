@@ -20,7 +20,8 @@ export const PaymentTicketComponent = forwardRef<
   },
   ref,
 ) {
-  const { paymentTotalInWords } = usePaymentTicketComponent(information);
+  const { paymentTotal, paymentTotalInWords } =
+    usePaymentTicketComponent(information);
   const division = information.dinersDivisionTotal ?? [];
   const unassignedCents =
     Math.round((total || 0) * 100) -
@@ -45,30 +46,34 @@ export const PaymentTicketComponent = forwardRef<
       </p>
       <hr className='my-2' />
       <table className='w-full'>
-        <tr>
-          <td className='print-text-small'>Fecha y hora de entrada:</td>
-          <td className='print-text-small text-right'>
-            {formatDateTime(information?.creatAt || "")}
-          </td>
-        </tr>
-        <tr>
-          <td className='print-text-small'>Mesero:</td>
-          <td className='print-text-small text-right'>{waiterName}</td>
-        </tr>
-        <tr>
-          <td className='print-text-small'>Mesa:</td>
-          <td className='print-text-small text-right'>
-            {information?.tableNumber === DEFAULT_TABLE_LLEVAR
-              ? "PARA LLEVAR"
-              : "MESA " + information.tableNumber}
-          </td>
-        </tr>
-        {information?.tableNumber === DEFAULT_TABLE_LLEVAR && (
+        <tbody>
           <tr>
-            <td className='print-text-small'>Cliente:</td>
-            <td className='print-text-small text-right'>{information.name}</td>
+            <td className='print-text-small'>Fecha y hora de entrada:</td>
+            <td className='print-text-small text-right'>
+              {formatDateTime(information?.creatAt || "")}
+            </td>
           </tr>
-        )}
+          <tr>
+            <td className='print-text-small'>Mesero:</td>
+            <td className='print-text-small text-right'>{waiterName}</td>
+          </tr>
+          <tr>
+            <td className='print-text-small'>Mesa:</td>
+            <td className='print-text-small text-right'>
+              {information?.tableNumber === DEFAULT_TABLE_LLEVAR
+                ? "PARA LLEVAR"
+                : "MESA " + information.tableNumber}
+            </td>
+          </tr>
+          {information?.tableNumber === DEFAULT_TABLE_LLEVAR && (
+            <tr>
+              <td className='print-text-small'>Cliente:</td>
+              <td className='print-text-small text-right'>
+                {information.name}
+              </td>
+            </tr>
+          )}
+        </tbody>
       </table>
       <table className='w-full'>
         {selectedClients?.length !== 0 && (
@@ -132,16 +137,15 @@ export const PaymentTicketComponent = forwardRef<
       </table>
       <hr className='my-2' />
       <table className='w-full'>
-        <tr>
-          <td className='print-text-small'>TOTAL:</td>
-          <td className='print-text-small text-right'>
-            {currencyFormat(total || 0)}
-          </td>
-        </tr>
+        <tbody>
+          <tr>
+            <td className='print-text-small'>Subtotal:</td>
+            <td className='print-text-small text-right'>
+              {currencyFormat(total || 0)}
+            </td>
+          </tr>
+        </tbody>
       </table>
-      <div className='font-secondary text-[1.25rem] w-full my-2 print-text'>
-        {paymentTotalInWords}
-      </div>
       {division.length > 0 && (
         <section className='mb-2'>
           <hr />
@@ -196,98 +200,110 @@ export const PaymentTicketComponent = forwardRef<
           </p>
           <hr />
           <table>
-            {showDiscount && (
-              <>
-                <tr>
-                  <td className='font-bold text-left print-text-small'>
-                    (-)Descuento:
-                  </td>
-                  <td className='text-right print-text-small'>
-                    -{currencyFormat(information?.payment?.discount || 0)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className='font-bold text-left print-text-small'>
-                    Total - Desc:
-                  </td>
-                  <td className='text-right print-text-small'>
-                    {currencyFormat(
-                      total - (information?.payment?.discount || 0),
-                    )}
-                  </td>
-                </tr>
-              </>
-            )}
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                (+)Propina:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.propina ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Gran Total:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.total ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Pago con:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.total_payed ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>Cambio:</td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.cambio ?? 0)}
-              </td>
-            </tr>
+            <tbody>
+              {showDiscount && (
+                <>
+                  <tr>
+                    <td className='font-bold text-left print-text-small'>
+                      (-)Descuento:
+                    </td>
+                    <td className='text-right print-text-small'>
+                      -{currencyFormat(information?.payment?.discount || 0)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className='font-bold text-left print-text-small'>
+                      Total - Desc:
+                    </td>
+                    <td className='text-right print-text-small'>
+                      {currencyFormat(
+                        total - (information?.payment?.discount || 0),
+                      )}
+                    </td>
+                  </tr>
+                </>
+              )}
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  (+)Propina:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.propina ?? 0)}
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>Total:</td>
+                <td className='text-right print-text-small'>
+                  <span>{currencyFormat(paymentTotal)}</span>
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Pago con:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.total_payed ?? 0)}
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Cambio:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.cambio ?? 0)}
+                </td>
+              </tr>
+            </tbody>
           </table>
+          <hr />
+          <p className='my-2 font-secondary print-text'>
+            <span className='font-bold text-left print-text-small'>
+              Total a pagar
+            </span>
+            : {paymentTotalInWords}
+          </p>
           <hr />
           <p className='font-bold text-center my-2 print-text'>
             DESGLOSE DE PAGOS
           </p>
           <hr />
           <table>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Pago en efectivo:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.efective ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Pago tarjeta de credito:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.tdc ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Pago tarjeta de debito:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.tdd ?? 0)}
-              </td>
-            </tr>
-            <tr>
-              <td className='font-bold text-left print-text-small'>
-                Pago vales:
-              </td>
-              <td className='text-right print-text-small'>
-                {currencyFormat(information?.payment?.vales ?? 0)}
-              </td>
-            </tr>
+            <tbody>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Pago en efectivo:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.efective ?? 0)}
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Pago tarjeta de credito:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.tdc ?? 0)}
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Pago tarjeta de debito:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.tdd ?? 0)}
+                </td>
+              </tr>
+              <tr>
+                <td className='font-bold text-left print-text-small'>
+                  Pago vales:
+                </td>
+                <td className='text-right print-text-small'>
+                  {currencyFormat(information?.payment?.vales ?? 0)}
+                </td>
+              </tr>
+            </tbody>
           </table>
+          <hr className='my-2' />
         </div>
       )}
     </div>

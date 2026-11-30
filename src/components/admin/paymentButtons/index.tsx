@@ -1,55 +1,100 @@
-import { Modal } from "@mui/material";
-import { Props } from "./types";
-import { Book, Print, Save } from "@mui/icons-material";
-import ModalOptions from "@/components/ModalOptions";
+import {
+  Alert,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+} from "@mui/material";
+import {
+  PersonOutline,
+  PrintOutlined,
+  SaveOutlined,
+} from "@mui/icons-material";
 import { useState } from "react";
+import { primaryButton, secondaryButton } from "@/ui/adminOrders/constants";
+import type { Props } from "./types";
 
-export const PaymentButtons = ({
+export function PaymentButtons({
   disabledSave,
+  disabledPrint,
   onAddClient,
   onPrint,
   onSave,
-}: Props) => {
-  const [showModal, setShowModal] = useState(false);
-  const toggleConfirm = () => setShowModal((state) => !state);
+  saving,
+}: Props) {
+  const [show, setShow] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const _onSave = async () => {
-    await onSave();
-    toggleConfirm();
-  };
+  async function save() {
+    setFailed(false);
+    if (await onSave()) setShow(false);
+    else setFailed(true);
+  }
+
   return (
-    <div className='px-2'>
-      <div className='p-2 bg-aqua mb-4 text-white'>
-        <p className='font-secondary'>Información de pago</p>
-      </div>
-      <div className='flex flex-row justify-between mb-4'>
+    <>
+      <div className='flex flex-wrap gap-2'>
         <button
-          onClick={toggleConfirm}
-          className='bg-aqua text-white font-secondary p-2 disabled:bg-gray'
-          disabled={disabledSave}
+          type='button'
+          className={primaryButton}
+          disabled={disabledSave || saving}
+          onClick={() => {
+            setFailed(false);
+            setShow(true);
+          }}
         >
-          <Save /> GUARDAR
+          <SaveOutlined fontSize='small' /> Guardar pago
+        </button>
+        <button type='button' onClick={onAddClient} className={secondaryButton}>
+          <PersonOutline fontSize='small' /> Cliente
         </button>
         <button
+          type='button'
+          disabled={disabledPrint}
           onClick={onPrint}
-          className='bg-blue text-white font-secondary p-2 '
+          className={secondaryButton}
         >
-          <Print /> IMPRIMIR
+          <PrintOutlined fontSize='small' /> Imprimir
         </button>
-        <button
-          onClick={onAddClient}
-          className='bg-green-600 text-white font-secondary p-2 '
-        >
-          <Book /> CLIENTE
-        </button>
-        <ModalOptions
-          description='No podrá realizar cambios despues de guardar'
-          title='¿Esta seguro de guardar?'
-          show={showModal}
-          onAccept={_onSave}
-          onCancel={toggleConfirm}
-        />
       </div>
-    </div>
+      <Dialog
+        open={show}
+        onClose={() => {
+          if (!saving) setShow(false);
+        }}
+        aria-labelledby='payment-confirmation'
+        fullWidth
+        maxWidth='xs'
+        PaperProps={{ sx: { borderRadius: 4 } }}
+      >
+        <DialogTitle id='payment-confirmation'>¿Guardar el pago?</DialogTitle>
+        <DialogContent dividers>
+          <p>Los datos de pago quedarán registrados en la orden.</p>
+          {failed && (
+            <Alert className='mt-3' severity='error'>
+              No se pudo guardar el pago. Vuelve a intentarlo.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <button
+            type='button'
+            className={secondaryButton}
+            disabled={saving}
+            onClick={() => setShow(false)}
+          >
+            Volver
+          </button>
+          <button
+            type='button'
+            className={primaryButton}
+            disabled={disabledSave || saving}
+            onClick={() => void save()}
+          >
+            {saving ? "Guardando…" : "Confirmar pago"}
+          </button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
-};
+}

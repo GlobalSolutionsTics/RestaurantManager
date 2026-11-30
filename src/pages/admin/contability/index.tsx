@@ -44,14 +44,16 @@ const ContabilityPage = () => {
         <main className='min-w-0 flex-1 px-3 py-5 text-slate-900 sm:px-8 lg:py-10'>
           <ContabilityTour>
             <div className='mx-auto max-w-6xl space-y-6'>
-              <div className='relative [&_h1]:pr-10'>
-                <PageHeader
-                  title='Contabilidad de tu negocio'
-                  description='Consulta las ventas, filtra por fechas y revisa el desempeño de tus empleados durante el periodo seleccionado.'
-                  icon={<RequestQuote />}
-                  actions={<ContabilityTourHelp />}
-                />
-              </div>
+              <PageHeader
+                title='Contabilidad de tu negocio'
+                description='Consulta las ventas, filtra por fechas y revisa el desempeño de tus empleados durante el periodo seleccionado.'
+                icon={<RequestQuote />}
+                actions={
+                  <div className='ml-auto flex max-w-full flex-wrap items-center justify-end gap-2'>
+                    <ContabilityTourHelp />
+                  </div>
+                }
+              />
               <form
                 data-contability-tour='period'
                 aria-label='Filtrar por periodo'

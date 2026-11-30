@@ -1,3 +1,5 @@
+import type { Dispatch } from "react";
+
 export type Payment = {
   subtotal: number;
   total: number;
@@ -17,5 +19,5 @@ export type PaymentChange = Payment & { isIncomplete: boolean };
 export type Props = {
   total: number;
   paymentInfo?: Payment;
-  onChange: (prm: PaymentChange) => void;
+  onChange: Dispatch<PaymentChange>;
 };

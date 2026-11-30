@@ -7,6 +7,7 @@ import {
   getOrderDishEditPermissions,
 } from "@/utils/orderEditRules";
 import { randomUUID } from "node:crypto";
+import { canCancelOrder, canFinalizeOrder } from "@/utils/orderCompletionRules";
 import { getActualDateDB } from "@/utils/formats";
 import { firestore, realtimeDB } from "@firebase/config";
 import { DB_ORDERS_APPLICATION, RT_ORDER_TABLE_NAME } from "@models/names";
@@ -27,10 +28,26 @@ export const updateStatusOrder = async (
     const auth = getAuth();
     await signInAnonymously(auth);
     const orderRef = ref(realtimeDB, `${dailyOrdersPath()}/${orderUUID}`);
+    let conflictMessage: string | undefined;
     const result = await runTransaction(
       orderRef,
       (order: TResponseOrders | null) => {
+        conflictMessage = undefined;
         if (!order || order.uuid !== orderUUID) return order;
+        if (
+          status === order.status &&
+          (status === StatusEnum.CLOSED || status === StatusEnum.CANCELED)
+        )
+          return order;
+        if (status === StatusEnum.CLOSED && !canFinalizeOrder(order)) {
+          conflictMessage =
+            "La orden debe estar lista y tener un pago registrado para finalizar.";
+          return order;
+        }
+        if (status === StatusEnum.CANCELED && !canCancelOrder(order)) {
+          conflictMessage = "La orden ya no se puede cancelar.";
+          return order;
+        }
         if (status !== StatusEnum.ORDER_READY) return { ...order, status };
         return {
           ...order,
@@ -43,6 +60,8 @@ export const updateStatusOrder = async (
       },
       { applyLocally: false },
     );
+    if (conflictMessage)
+      return { error: true, conflict: true, message: conflictMessage };
     if (result.committed && result.snapshot.child("uuid").val() === orderUUID) {
       if (status === StatusEnum.ORDER_READY) {
         await changeStatusRequestEditionForOrderId(

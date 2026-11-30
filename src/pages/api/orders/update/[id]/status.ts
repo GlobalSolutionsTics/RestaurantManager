@@ -1,6 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import jwt from "jsonwebtoken";
-import { StatusEnum } from "@/enums/states.enum";
 import { updateStatusOrder } from "../../controllers/updateOrder";
 import { SEED_OF_JWT } from "@/pages/api/auth/controller/users";
 import { HttpMethodsEnum } from "@/enums/http.enum";
@@ -23,15 +22,17 @@ const handle = async (req: NextApiRequest, res: NextApiResponse) => {
           case HttpMethodsEnum.PUT:
             if (uuid) {
               const status = req.body.status;
-              const { error, message } = await updateStatusOrder(status, uuid);
+              const { error, message, conflict } = await updateStatusOrder(
+                status,
+                uuid,
+              );
               if (!error) {
                 res.status(200).send({
                   error,
                   message,
                 });
               } else {
-                res.status(500).send({
-                  check: "si es un error",
+                res.status(conflict ? 409 : 500).send({
                   error,
                   message,
                 });

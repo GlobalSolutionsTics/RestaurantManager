@@ -83,7 +83,7 @@ export function ContabilityTourHelp() {
       action='reset'
       aria-label='Abrir tour de contabilidad'
       title='Tour de contabilidad'
-      className='absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-white/15 hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-8 sm:top-8'
+      className='grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
       onSuccess={open}
     >
       <HelpOutlineRounded />

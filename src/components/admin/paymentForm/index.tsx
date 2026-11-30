@@ -1,7 +1,6 @@
-import { currencyFormat } from "@/utils/formats";
-import { PaymentChange, Props } from "./types";
+import type { Props } from "./types";
 import { TextField } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { usePaymentForm } from "./hook/usePaymentForm";
 
 export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
@@ -10,7 +9,6 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
     RESTA_PAGAR_FORMAT,
     SUBTOTAL_FORMAT,
     TOTAL_PROPINE,
-    RESTA_PAGAR,
     IS_PAYMENT_INCOMPLETE,
     TOTAL_PAGADO_FORMAT,
     paymentObj,
@@ -23,20 +21,22 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
 
   useEffect(() => {
     onChange(paymentObj);
-  }, [RESTA_PAGAR]);
+  }, [onChange, paymentObj]);
 
   return (
-    <div className='w-full p-2'>
+    <div className='grid gap-3 sm:grid-cols-2'>
       <TextField
         label='Subtotal'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={SUBTOTAL_FORMAT}
         disabled
       />
       <TextField
         label='Propina'
         name='propina'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         type='number'
         value={propina}
         onChange={handleChangeFrom}
@@ -44,7 +44,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Pago en efectivo'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         name='efective'
         type='number'
         value={efective}
@@ -53,7 +54,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Pago con tarjeta de crédito'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={tdc}
         name='tdc'
         type='number'
@@ -62,7 +64,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Pago con tarjeta de debito'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={tdd}
         name='tdd'
         type='number'
@@ -71,7 +74,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Pago con vales'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={vales}
         name='vales'
         type='number'
@@ -80,7 +84,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Cortesia'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={cortesia}
         name='cortesia'
         type='number'
@@ -89,7 +94,8 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Descuento'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={discount}
         name='discount'
         type='number'
@@ -98,26 +104,30 @@ export const PaymentForm = ({ total, paymentInfo, onChange }: Props) => {
       />
       <TextField
         label='Total a pagar'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={TOTAL_PROPINE}
         disabled
       />
       <TextField
         label='Total pagado'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={TOTAL_PAGADO_FORMAT}
         disabled
       />
       <TextField
         label='Resta por pagar'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={RESTA_PAGAR_FORMAT}
         disabled
         error={IS_PAYMENT_INCOMPLETE}
       />
       <TextField
         label='Cambio'
-        className='w-full mb-2'
+        size='small'
+        fullWidth
         value={CAMBIO_FORMAT}
         disabled
       />
