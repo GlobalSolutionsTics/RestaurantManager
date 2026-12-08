@@ -275,23 +275,42 @@ it("[ERROR] blocks a pending confirmation when the live order loses its payment"
   expect(updateOrderService).not.toHaveBeenCalled();
 });
 
-it("[OK] flags only finalized orders without a registered payment", async () => {
+it("[OK] labels closed unpaid orders as canceled", async () => {
   renderPage();
   await waitFor(() => expect(onValue).toHaveBeenCalledTimes(1));
   emit({ sent, ready, canceled, closed });
-  expect(screen.queryByText("Falta información de pago")).toBeNull();
-
   fireEvent.click(screen.getByRole("button", { name: /Cerradas/ }));
-  expect(
-    card(/Para llevar/).getByText("Falta información de pago"),
-  ).toBeVisible();
-  expect(card("Mesa 4").queryByText("Falta información de pago")).toBeNull();
+  expect(card(/Para llevar/).getByText("Cancelada")).toBeVisible();
   expect(
     card(/Para llevar/).getByRole("link", { name: "Ticket" }),
   ).toBeVisible();
 
   emit({ canceled, closed: { ...closed, payment } });
-  expect(screen.queryByText("Falta información de pago")).toBeNull();
+  expect(card(/Para llevar/).getByText("Cancelada")).toBeVisible();
+});
+
+it("[OK] lists each registered payment method beneath a closed order status", async () => {
+  renderPage();
+  await waitFor(() => expect(onValue).toHaveBeenCalledTimes(1));
+  emit({
+    mixed: {
+      ...closed,
+      payment: { tdc: 100, tdd: 0, mdd: 35, efective: 20, vales: 15 },
+    },
+    legacy: {
+      ...closed,
+      uuid: "legacy",
+      tableNumber: 5,
+      paymentType: "TARJETA DE DEBITO",
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Cerradas/ }));
+  expect(
+    card(/Para llevar/).getByText(
+      "Efectivo · Tarjeta de crédito · Tarjeta de débito · Vales",
+    ),
+  ).toBeVisible();
+  expect(card("Mesa 5").getByText("Tarjeta de débito")).toBeVisible();
 });
 
 it("[OK] shows the order summary in both confirmation dialogs", async () => {

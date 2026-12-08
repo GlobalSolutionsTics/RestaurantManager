@@ -4,21 +4,17 @@ import {
   orderTableLabel,
 } from "@/components/orders/WaiterOrderLayout";
 import { StatusEnum } from "@/enums/states.enum";
+import { paymentMethods } from "@/mvvm/finance/constants";
 import { updateOrderService } from "@/services/order";
 import type { TResponseOrders } from "@/types/menu.types";
 import { DEFAULT_TABLE_LLEVAR } from "@/utils/constants";
 import { currencyFormat } from "@/utils/formats";
-import {
-  canCancelOrder,
-  canFinalizeOrder,
-  hasRegisteredOrderPayment,
-} from "@/utils/orderCompletionRules";
+import { canCancelOrder, canFinalizeOrder } from "@/utils/orderCompletionRules";
 import { TOKEN_ID } from "@/utils/strings";
 import {
   CheckCircleOutline,
   PrintOutlined,
   ReceiptLongOutlined,
-  WarningAmberOutlined,
 } from "@mui/icons-material";
 import {
   Alert,
@@ -31,6 +27,33 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { orderPanel, primaryButton, secondaryButton } from "./constants";
 
+function paymentLabels(order: TResponseOrders) {
+  const payment = order.payment as
+    | (NonNullable<TResponseOrders["payment"]> & { mdd?: number | string })
+    | undefined;
+  const labels = paymentMethods
+    .filter(([field]) => {
+      if (field === "tdd") {
+        return Number(payment?.tdd) > 0 || Number(payment?.mdd) > 0;
+      }
+      return Number(payment?.[field]) > 0;
+    })
+    .map(([, label]) => label);
+
+  if (labels.length > 0) return labels;
+
+  const legacyMethod = order.paymentType?.toUpperCase();
+  const legacyLabels: Record<string, string> = {
+    EFECTIVO: "Efectivo",
+    "TARJETA DE CREDITO": "Tarjeta de crédito",
+    "TARJETA DE DEBITO": "Tarjeta de débito",
+    VALES: "Vales",
+  };
+  return legacyMethod && legacyLabels[legacyMethod]
+    ? [legacyLabels[legacyMethod]]
+    : ["Cancelada"];
+}
+
 export function AdminOrderCard({ order }: { order: TResponseOrders }) {
   const [action, setAction] = useState<
     StatusEnum.CLOSED | StatusEnum.CANCELED
@@ -40,9 +63,6 @@ export function AdminOrderCard({ order }: { order: TResponseOrders }) {
   const pending = useRef(false);
   const canFinalize = canFinalizeOrder(order);
   const canCancel = canCancelOrder(order);
-  const missingPayment =
-    order.status === StatusEnum.CLOSED &&
-    !hasRegisteredOrderPayment(order.payment);
   const destination =
     order.tableNumber === DEFAULT_TABLE_LLEVAR
       ? "para llevar"
@@ -94,16 +114,15 @@ export function AdminOrderCard({ order }: { order: TResponseOrders }) {
             {order.dishes} {order.dishes === 1 ? "platillo" : "platillos"}
           </p>
         </div>
-        <div className='shrink-0'>
+        <div className='flex shrink-0 flex-col items-end gap-1 text-right'>
           <OrderStatus status={order.status} />
+          {order.status === StatusEnum.CLOSED && (
+            <span className='max-w-40 text-xs font-medium text-slate-600'>
+              {paymentLabels(order).join(" · ")}
+            </span>
+          )}
         </div>
       </div>
-      {missingPayment && (
-        <p className='flex items-center gap-2 self-start rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900'>
-          <WarningAmberOutlined fontSize='small' aria-hidden='true' />
-          Falta información de pago
-        </p>
-      )}
       <div className='overflow-x-auto'>
         <OrderDishSummary dishes={order.dishesDescription} />
       </div>

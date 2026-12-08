@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run test:ci -- --runInBand --watchman=false
+
+      - name: Check package version increase
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process');
+          const { readFileSync } = require('node:fs');
+
+          const basePackage = execFileSync('git', ['show', `${process.env.BASE_SHA}:package.json`], {
+            encoding: 'utf8',
+          });
+          const baseVersion = JSON.parse(basePackage).version;
+          const currentVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
+
+          function parseVersion(version) {
+            const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
+            if (!match) throw new Error(`Invalid SemVer version: ${version}`);
+            return {
+              release: match.slice(1, 4).map(BigInt),
+              prerelease: match[4]?.split('.'),
+            };
+          }
+
+          function compareIdentifiers(left, right) {
+            const leftNumeric = /^(0|[1-9]\d*)$/.test(left);
+            const rightNumeric = /^(0|[1-9]\d*)$/.test(right);
+            if (leftNumeric && rightNumeric) {
+              const a = BigInt(left);
+              const b = BigInt(right);
+              return a > b ? 1 : a < b ? -1 : 0;
+            }
+            if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
+            return left > right ? 1 : left < right ? -1 : 0;
+          }
+
+          function compareVersions(left, right) {
+            const a = parseVersion(left);
+            const b = parseVersion(right);
+            for (let i = 0; i < 3; i += 1) {
+              if (a.release[i] !== b.release[i]) return a.release[i] > b.release[i] ? 1 : -1;
+            }
+            if (!a.prerelease || !b.prerelease) {
+              return a.prerelease ? -1 : b.prerelease ? 1 : 0;
+            }
+            for (let i = 0; i < Math.max(a.prerelease.length, b.prerelease.length); i += 1) {
+              if (a.prerelease[i] === undefined) return -1;
+              if (b.prerelease[i] === undefined) return 1;
+              const result = compareIdentifiers(a.prerelease[i], b.prerelease[i]);
+              if (result !== 0) return result;
+            }
+            return 0;
+          }
+
+          if (compareVersions(currentVersion, baseVersion) <= 0) {
+            throw new Error(`package.json version must increase: ${baseVersion} -> ${currentVersion}`);
+          }
+          console.log(`package.json version increased: ${baseVersion} -> ${currentVersion}`);
+          NODE

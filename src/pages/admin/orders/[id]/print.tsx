@@ -107,11 +107,8 @@ function OrderTicket({ id, enabled }: { id: string; enabled: boolean }) {
               disabledSave={
                 !paymentInfo || paymentInfo.isIncomplete === true || saved
               }
-              disabledPrint={!hasRegisteredPayment}
               onAddClient={() => setShowClient(true)}
-              onPrint={() => {
-                if (hasRegisteredPayment) print();
-              }}
+              onPrint={print}
               onSave={handleSavePaymentInfo}
               saving={saving}
             />

@@ -28,6 +28,13 @@ export function belongsToKitchen(
   return !assignedKitchen || assignedKitchen === kitchenType;
 }
 
+export function isVisibleToKitchen(
+  dish: Pick<DishesWithOrder, "kitchenType">,
+  kitchenType?: string,
+) {
+  return !dish.kitchenType || dish.kitchenType === kitchenType;
+}
+
 function isKitchenServing(dish: DishesWithOrder, kitchenType?: string) {
   return (
     !!kitchenType &&

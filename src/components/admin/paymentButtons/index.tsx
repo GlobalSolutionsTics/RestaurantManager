@@ -16,7 +16,6 @@ import type { Props } from "./types";
 
 export function PaymentButtons({
   disabledSave,
-  disabledPrint,
   onAddClient,
   onPrint,
   onSave,
@@ -48,12 +47,7 @@ export function PaymentButtons({
         <button type='button' onClick={onAddClient} className={secondaryButton}>
           <PersonOutline fontSize='small' /> Cliente
         </button>
-        <button
-          type='button'
-          disabled={disabledPrint}
-          onClick={onPrint}
-          className={secondaryButton}
-        >
+        <button type='button' onClick={onPrint} className={secondaryButton}>
           <PrintOutlined fontSize='small' /> Imprimir
         </button>
       </div>
