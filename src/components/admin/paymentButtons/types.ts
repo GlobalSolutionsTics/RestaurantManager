@@ -3,6 +3,5 @@ export type Props = {
   onPrint: () => void;
   onAddClient: () => void;
   disabledSave: boolean;
-  disabledPrint: boolean;
   saving: boolean;
 };

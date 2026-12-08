@@ -104,7 +104,10 @@ it("[OK] previews the selected client, saves a confirmed payment, and prints onl
   emit(order);
 
   expect(screen.getByRole("button", { name: "Guardar pago" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Imprimir" })).toBeDisabled();
+  const printBeforePayment = screen.getByRole("button", { name: "Imprimir" });
+  expect(printBeforePayment).toBeEnabled();
+  fireEvent.click(printBeforePayment);
+  expect(mockPrint).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "Cliente" }));
   fireEvent.mouseDown(await screen.findByRole("combobox", { name: "Cliente" }));
   fireEvent.click(screen.getByRole("option", { name: /Ana Test/ }));
@@ -140,9 +143,9 @@ it("[OK] previews the selected client, saves a confirmed payment, and prints onl
   );
   await screen.findByText("Pago registrado.");
   const print = await screen.findByRole("button", { name: "Imprimir" });
-  expect(print).toBeDisabled();
+  expect(print).toBeEnabled();
   fireEvent.click(print);
-  expect(mockPrint).not.toHaveBeenCalled();
+  expect(mockPrint).toHaveBeenCalledTimes(2);
   const payment = jest.mocked(editPaymentInformationServiceV2).mock.calls[1][2];
   expect(payment).toMatchObject({
     subtotal: 65,
@@ -158,8 +161,8 @@ it("[OK] previews the selected client, saves a confirmed payment, and prints onl
   });
   expect(within(preview).getByText("INFORMACIÓN DE PAGO")).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: "Imprimir" }));
-  expect(mockPrint.mock.calls[0][0]).toHaveTextContent("Ana Test");
-  expect(mockPrint.mock.calls[0][0]).not.toHaveTextContent(
+  expect(mockPrint.mock.calls[2][0]).toHaveTextContent("Ana Test");
+  expect(mockPrint.mock.calls[2][0]).not.toHaveTextContent(
     "Vista previa del ticket",
   );
   expect(onValue).toHaveBeenCalledTimes(1);

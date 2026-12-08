@@ -61,7 +61,7 @@ it("sums quantities across statuses while keeping different unit prices separate
   ).toBe(125);
 });
 
-it("keeps a repeated dish from another kitchen in a separate gray row", () => {
+it("shows only this kitchen and shared dishes, including shared dishes in preparation", () => {
   render(
     <OrderDishSummary
       kitchen={{ type: "plancha" }}
@@ -79,15 +79,20 @@ it("keeps a repeated dish from another kitchen in a separate gray row", () => {
           kitchenType: "barra",
           status: OrdersDishesStatus.SENT,
         },
+        {
+          ...taco,
+          name: "Té",
+          number: 1,
+          preparingKitchen: "barra",
+          status: OrdersDishesStatus.IN_PREPARATION,
+        },
       ]}
     />,
   );
-  expect(
-    screen.getByRole("row", { name: "Taco 0 2 0" }).className,
-  ).not.toContain("bg-slate-200");
-  expect(
-    screen.getByRole("row", { name: /Taco.*otra cocina.*1 0 0/ }).className,
-  ).toContain("bg-slate-200");
+  expect(screen.getByRole("row", { name: "Taco 0 2 0" })).toBeTruthy();
+  expect(screen.getByRole("row", { name: "Té 0 1 0" })).toBeTruthy();
+  expect(screen.queryByText("(otra cocina)")).toBeNull();
+  expect(screen.getAllByRole("rowheader", { name: "Taco" })).toHaveLength(1);
 });
 
 it("shows distinct notes on separate kitchen rows for identical dishes", () => {

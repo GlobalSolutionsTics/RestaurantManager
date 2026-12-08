@@ -21,8 +21,8 @@ import { TOKEN_ID } from "@/utils/strings";
 import { Button } from "@mui/material";
 import { getActualDateDB } from "@/utils/formats";
 import {
-  belongsToKitchen,
   getKitchenIdentity,
+  isVisibleToKitchen,
   type KitchenOrderAction,
 } from "@/utils/kitchenOrder";
 import type { RootRedux } from "@/store/store";
@@ -53,19 +53,22 @@ const HomeOrderPage = () => {
     const closed: TResponseOrders[] = [];
     for (const order of orders) {
       if (
+        !order.dishesDescription?.some(
+          (dish) =>
+            Number(dish.number) > 0 &&
+            isVisibleToKitchen(dish, kitchenIdentity),
+        )
+      ) {
+        continue;
+      }
+      if (
         order.status === StatusEnum.CLOSED ||
         order.status === StatusEnum.CANCELED
       ) {
         closed.push(order);
       } else if (order.status === StatusEnum.ORDER_READY) {
         ready.push(order);
-      } else if (
-        type === KITCHEN &&
-        order.dishesDescription?.some(
-          (dish) =>
-            Number(dish.number) > 0 && belongsToKitchen(dish, kitchenIdentity),
-        )
-      ) {
+      } else if (type === KITCHEN) {
         active.push(order);
       }
     }

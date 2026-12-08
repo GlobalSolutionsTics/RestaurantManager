@@ -1,5 +1,5 @@
 import type { TResponseOrders } from "@/types/menu.types";
-import { belongsToKitchen } from "@/utils/kitchenOrder";
+import { isVisibleToKitchen } from "@/utils/kitchenOrder";
 import { groupOrderDishes } from "@/utils/groupOrderDishes";
 
 export default function OrderDishSummary({
@@ -10,21 +10,9 @@ export default function OrderDishSummary({
   kitchen?: { type?: string };
 }) {
   const matching = kitchen
-    ? dishes?.filter((dish) => belongsToKitchen(dish, kitchen.type))
+    ? dishes?.filter((dish) => isVisibleToKitchen(dish, kitchen.type))
     : dishes;
-  const other = kitchen
-    ? dishes?.filter((dish) => !belongsToKitchen(dish, kitchen.type))
-    : [];
-  const rows = [
-    ...groupOrderDishes(matching, !!kitchen).map((row) => ({
-      ...row,
-      otherKitchen: false,
-    })),
-    ...groupOrderDishes(other, !!kitchen).map((row) => ({
-      ...row,
-      otherKitchen: true,
-    })),
-  ];
+  const rows = groupOrderDishes(matching, !!kitchen);
   if (!rows.length) return null;
 
   return (
@@ -52,21 +40,13 @@ export default function OrderDishSummary({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr
-            key={`${row.otherKitchen}-${row.key}`}
-            className={`border-b border-neutral-100 ${
-              row.otherKitchen ? "bg-slate-200 text-slate-600" : ""
-            }`}
-          >
+          <tr key={row.key} className='border-b border-neutral-100'>
             <th scope='row' className='p-2 text-left font-normal'>
               {row.name}
               {row.notes && (
                 <p className='mt-1 whitespace-pre-wrap break-words font-semibold'>
                   Nota: {row.notes}
                 </p>
-              )}
-              {row.otherKitchen && (
-                <span className='sr-only'> (otra cocina)</span>
               )}
             </th>
             <td className='p-2 text-right tabular-nums'>
